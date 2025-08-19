@@ -50,21 +50,19 @@ export default function ChatRoomPage() {
 
     // Load existing messages from localStorage
     const allMessages: ChatMessage[] = JSON.parse(localStorage.getItem(`chat_${chatRoomId}`) || '[]');
-    const messagesWithSelf = allMessages.map(msg => ({
+    setMessages(allMessages.map(msg => ({
         ...msg,
         isSelf: storedMyBookingIds.includes(msg.bookingId)
-    }));
-    setMessages(messagesWithSelf);
+    })));
 
     // Listen for storage changes from other tabs
     const handleStorageChange = (event: StorageEvent) => {
       if (event.key === `chat_${chatRoomId}` && event.newValue) {
         const updatedMessages: ChatMessage[] = JSON.parse(event.newValue);
-        const newMessagesWithSelf = updatedMessages.map(msg => ({
+        setMessages(updatedMessages.map(msg => ({
             ...msg,
             isSelf: storedMyBookingIds.includes(msg.bookingId)
-        }));
-        setMessages(newMessagesWithSelf);
+        })));
       }
     };
 
@@ -181,3 +179,5 @@ export default function ChatRoomPage() {
     </div>
   );
 }
+
+    

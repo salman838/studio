@@ -72,10 +72,16 @@ export default function Home() {
   const [confirmationDetails, setConfirmationDetails] = useState<ConfirmationDetails | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [isSunday, setIsSunday] = useState(false);
+  const [myBookingIds, setMyBookingIds] = useState<string[]>([]);
 
   useEffect(() => {
     const today = startOfDay(new Date());
     setIsSunday(today.getDay() === 0);
+
+    const storedMyBookingIds = localStorage.getItem('myBookingIds');
+    if (storedMyBookingIds) {
+        setMyBookingIds(JSON.parse(storedMyBookingIds));
+    }
 
     const storedBookings = localStorage.getItem('bookings');
     if (storedBookings) {
@@ -138,6 +144,7 @@ export default function Home() {
     const myBookingIds = JSON.parse(localStorage.getItem('myBookingIds') || '[]');
     myBookingIds.push(newBooking.id);
     localStorage.setItem('myBookingIds', JSON.stringify(myBookingIds));
+    setMyBookingIds(myBookingIds);
 
 
     if (!selectedSlot.isUnlimited) {
@@ -160,8 +167,9 @@ export default function Home() {
     setSelectedSlot(null);
   };
   
-  const onGoingMatches = bookings.filter(b => !isPastMatch(b));
-  const pastMatches = bookings.filter(b => isPastMatch(b));
+  const userBookings = bookings.filter(b => myBookingIds.includes(b.id));
+  const onGoingMatches = userBookings.filter(b => !isPastMatch(b));
+  const pastMatches = userBookings.filter(b => isPastMatch(b));
 
 
   return (
@@ -288,3 +296,5 @@ export default function Home() {
     </div>
   );
 }
+
+    
