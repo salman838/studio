@@ -3,7 +3,7 @@
 import type { Booking, UserProfile } from '@/lib/types';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
-import { Clock, Gamepad2, Hash, User, Users, Calendar, MessageSquare } from 'lucide-react';
+import { Clock, Gamepad2, Hash, User, Users, Calendar, MessageSquare, KeyRound } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format, isValid } from 'date-fns';
 import { Button } from './ui/button';
@@ -105,8 +105,8 @@ export function MatchCard({ booking, isHistory = false, isDailyScrim = false, is
                  <CardFooter>
                     <Button asChild className="w-full sm:w-auto">
                         <Link href={`/chat/${chatRoomId}?bookingId=${booking.id}`} onClick={handleJoinChat}>
-                            <MessageSquare className="mr-2 h-4 w-4" />
-                            Join Chat
+                            <KeyRound className="mr-2 h-4 w-4" />
+                            GET IDP
                         </Link>
                     </Button>
                 </CardFooter>
