@@ -125,6 +125,11 @@ export default function AdminPage() {
       bookings: dailyScrimsBookings.filter(b => b.time === time)
   }));
 
+  const sundayShowdownByTime = sundayShowdownTimes.map(time => ({
+    time,
+    bookings: sundayShowdownBookings.filter(b => b.time === time)
+  }));
+
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -190,7 +195,18 @@ export default function AdminPage() {
                         <CardTitle>Sunday Showdown Bookings</CardTitle>
                     </CardHeader>
                     <CardContent>
-                       <BookingTable bookings={sundayShowdownBookings} />
+                        <Accordion type="multiple" className="w-full">
+                           {sundayShowdownByTime.map(group => (
+                               <AccordionItem value={group.time} key={group.time}>
+                                   <AccordionTrigger className="text-lg font-headline">
+                                       {group.time} ({group.bookings.length} Bookings)
+                                   </AccordionTrigger>
+                                   <AccordionContent>
+                                        <BookingTable bookings={group.bookings} />
+                                   </AccordionContent>
+                               </AccordionItem>
+                           ))}
+                        </Accordion>
                     </CardContent>
                 </Card>
             </TabsContent>
