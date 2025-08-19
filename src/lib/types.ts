@@ -35,6 +35,7 @@ export type Booking = {
     date: string; // Storing as ISO string in localStorage
     time: string;
     transactionId: string;
+    paymentScreenshotDataUrl?: string;
 }
 
 export type ChatMessage = {

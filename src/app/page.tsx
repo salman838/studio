@@ -40,6 +40,7 @@ const tournamentSlots: TimeSlot[] = [
 const allInitialSlots = [...dailyScrimsSlots, ...sundayShowdownSlots, ...tournamentSlots];
 
 const dailyScrimsTimes = dailyScrimsSlots.map(s => s.time);
+const sundayShowdownTimes = sundayShowdownSlots.map(s => s.time);
 
 // Helper to determine if a slot is in the past.
 export const isPastMatch = (booking: Booking) => {
@@ -126,23 +127,17 @@ export default function Home() {
     }
   }, []);
 
-  const handleBookSlot = (slot: TimeSlot) => {
-    if (!currentUser) {
-        toast({
-            title: 'Login Required',
-            description: 'You need to be logged in to book a slot.',
-            variant: 'destructive',
-        });
-        router.push('/login');
-        return;
-    }
-    if (slot.available > 0 || slot.isUnlimited) {
-      setSelectedSlot(slot);
-    }
-  };
-
-  const handleBookingSubmit = (formData: BookingFormData) => {
+  const handleBookingSubmit = async (formData: BookingFormData) => {
     if (!selectedSlot || !currentUser) return;
+
+    let screenshotDataUrl: string | undefined = undefined;
+    if (formData.paymentScreenshot) {
+        screenshotDataUrl = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result as string);
+            reader.readAsDataURL(formData.paymentScreenshot!);
+        });
+    }
 
     const newBooking: Booking = {
         id: crypto.randomUUID(), // Assign a unique ID to the booking
@@ -154,6 +149,7 @@ export default function Home() {
         date: formData.date.toISOString(),
         time: selectedSlot.time,
         transactionId: selectedSlot.price === 0 ? 'Free Entry' : formData.paymentScreenshot?.name || 'screenshot',
+        paymentScreenshotDataUrl: screenshotDataUrl,
     };
     
     const updatedBookings = [...bookings, newBooking];
@@ -291,7 +287,7 @@ export default function Home() {
             <TabsContent value="ongoing">
                 <div className="py-8 space-y-4">
                     {onGoingMatches.length > 0 ? (
-                        onGoingMatches.map((booking) => <MatchCard key={booking.id} booking={booking} isDailyScrim={dailyScrimsTimes.includes(booking.time)} />)
+                        onGoingMatches.map((booking) => <MatchCard key={booking.id} booking={booking} isDailyScrim={dailyScrimsTimes.includes(booking.time)} isSundayShowdown={sundayShowdownTimes.includes(booking.time)} />)
                     ) : (
                         <p className="text-center text-muted-foreground py-10">You have no on-going matches.</p>
                     )}

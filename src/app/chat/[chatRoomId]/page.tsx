@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { ChatMessage, Booking, UserProfile } from '@/lib/types';
-import { ArrowLeft, Send } from 'lucide-react';
+import { ArrowLeft, Send, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { format } from 'date-fns';
 import { isPastMatch } from '@/app/page';
@@ -21,6 +21,7 @@ export default function ChatRoomPage() {
   
   const chatRoomId = params.chatRoomId as string;
   const bookingId = searchParams.get('bookingId');
+  const isAdmin = searchParams.get('isAdmin') === 'true';
   
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState('');
@@ -30,34 +31,55 @@ export default function ChatRoomPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const user = localStorage.getItem('currentUser');
-    if (!user) {
-        router.replace('/login');
+    let user: UserProfile | null = null;
+    let authCheck = false;
+
+    if (isAdmin) {
+        const adminAuth = localStorage.getItem('isAdminAuthenticated');
+        if (adminAuth === 'true') {
+            user = { id: 'admin', name: 'Admin', teamName: 'Admin', email: '', bgmiId: '', phone: '' };
+            authCheck = true;
+        } else {
+             router.replace('/admin/login');
+             return;
+        }
+    } else {
+        const userStr = localStorage.getItem('currentUser');
+        if (userStr) {
+            user = JSON.parse(userStr);
+            authCheck = true;
+        } else {
+            router.replace('/login');
+            return;
+        }
+    }
+    setCurrentUser(user);
+
+    if (!authCheck || !bookingId || !chatRoomId) {
+      router.replace('/');
+      return;
+    }
+    
+    const allBookings: Booking[] = JSON.parse(localStorage.getItem('bookings') || '[]');
+    const currentBooking = allBookings.find(b => b.id === bookingId);
+    
+    if (!currentBooking) {
+        router.replace('/');
         return;
     }
-    const parsedUser: UserProfile = JSON.parse(user);
-    setCurrentUser(parsedUser);
-
-    if (!bookingId || !chatRoomId) {
-      router.replace('/');
-      return;
-    }
-
-    const allBookings: Booking[] = JSON.parse(localStorage.getItem('bookings') || '[]');
-    const userBooking = allBookings.find(b => b.id === bookingId);
     
-    if (!userBooking || userBooking.userId !== parsedUser.id || isPastMatch(userBooking)) {
+    if (!isAdmin && (currentBooking.userId !== user?.id || isPastMatch(currentBooking))) {
       router.replace('/');
       return;
     }
-
-    setBooking(userBooking);
+    
+    setBooking(currentBooking);
 
     // Load existing messages from localStorage
     const allMessages: ChatMessage[] = JSON.parse(localStorage.getItem(`chat_${chatRoomId}`) || '[]');
     setMessages(allMessages.map(msg => ({
         ...msg,
-        isSelf: msg.userId === parsedUser.id,
+        isSelf: msg.userId === user?.id,
     })));
 
     // Listen for storage changes from other tabs
@@ -66,7 +88,7 @@ export default function ChatRoomPage() {
         const updatedMessages: ChatMessage[] = JSON.parse(event.newValue);
         setMessages(updatedMessages.map(msg => ({
             ...msg,
-            isSelf: msg.userId === parsedUser.id,
+            isSelf: msg.userId === user?.id,
         })));
       }
     };
@@ -77,7 +99,7 @@ export default function ChatRoomPage() {
       window.removeEventListener('storage', handleStorageChange);
     };
 
-  }, [bookingId, chatRoomId, router]);
+  }, [bookingId, chatRoomId, router, isAdmin]);
 
 
   useEffect(() => {
@@ -89,14 +111,17 @@ export default function ChatRoomPage() {
     e.preventDefault();
     if (newMessage.trim() === '' || !booking || !currentUser) return;
 
+    const authorName = isAdmin ? 'Admin' : booking.teamName;
+
     const message: ChatMessage = {
       id: crypto.randomUUID(),
       bookingId: booking.id,
       userId: currentUser.id,
-      author: booking.teamName,
+      author: authorName,
       message: newMessage,
       timestamp: new Date().toISOString(),
       isSelf: true,
+      isAdmin,
     };
     
     const updatedMessages = [...messages, message];
@@ -117,14 +142,14 @@ export default function ChatRoomPage() {
     );
   }
 
-  const [date, time] = chatRoomId.split('_');
+  const [, time] = chatRoomId.split('_');
 
   return (
     <div className="flex flex-col h-screen">
        <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
           <div className="container flex items-center justify-between h-14">
              <Button variant="ghost" size="icon" asChild>
-                <Link href="/">
+                <Link href={isAdmin ? "/admin" : "/"}>
                     <ArrowLeft />
                 </Link>
              </Button>
@@ -147,8 +172,8 @@ export default function ChatRoomPage() {
               )}
             >
               {!msg.isSelf && (
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback>{msg.author.charAt(0)}</AvatarFallback>
+                <Avatar className={cn("h-8 w-8", msg.isAdmin && "bg-primary text-primary-foreground")}>
+                  {msg.isAdmin ? <ShieldCheck className="h-5 w-5" /> : <AvatarFallback>{msg.author.charAt(0)}</AvatarFallback>}
                 </Avatar>
               )}
               <div
@@ -159,7 +184,7 @@ export default function ChatRoomPage() {
                     : 'bg-muted'
                 )}
               >
-                {!msg.isSelf && <p className="text-xs font-semibold pb-1">{msg.author}</p>}
+                {!msg.isSelf && <p className={cn("text-xs font-semibold pb-1", msg.isAdmin && "text-primary")}>{msg.author}</p>}
                 <p className="text-sm">{msg.message}</p>
                 <p className="text-xs opacity-70 mt-1 text-right">{format(new Date(msg.timestamp), 'h:mm a')}</p>
               </div>

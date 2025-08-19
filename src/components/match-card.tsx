@@ -17,9 +17,10 @@ interface MatchCardProps {
     booking: Booking;
     isHistory?: boolean;
     isDailyScrim?: boolean;
+    isSundayShowdown?: boolean;
 }
 
-export function MatchCard({ booking, isHistory = false, isDailyScrim = false }: MatchCardProps) {
+export function MatchCard({ booking, isHistory = false, isDailyScrim = false, isSundayShowdown = false }: MatchCardProps) {
     const bookingDate = new Date(booking.date);
     const [currentUser, setCurrentUser] = React.useState<UserProfile | null>(null);
     const { toast } = useToast();
@@ -31,7 +32,7 @@ export function MatchCard({ booking, isHistory = false, isDailyScrim = false }: 
         if (user) {
             setCurrentUser(JSON.parse(user));
         }
-    }, [booking.id]);
+    }, []);
 
     const handleJoinChat = (e: React.MouseEvent) => {
         if (!currentUser) {
@@ -45,8 +46,8 @@ export function MatchCard({ booking, isHistory = false, isDailyScrim = false }: 
         }
     }
 
-    const canJoinChat = booking.userId === currentUser?.id && isDailyScrim && !isHistory;
-    const chatRoomId = encodeURIComponent(`${format(bookingDate, 'yyyy-MM-dd')}-${booking.time}`);
+    const canJoinChat = booking.userId === currentUser?.id && (isDailyScrim || isSundayShowdown) && !isHistory;
+    const chatRoomId = encodeURIComponent(`${format(bookingDate, 'yyyy-MM-dd')}_${booking.time}`);
 
     return (
         <Card className={cn(isHistory && "bg-muted/50 border-dashed")}>

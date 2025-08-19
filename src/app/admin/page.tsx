@@ -9,7 +9,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Gamepad2, Shield } from 'lucide-react';
+import { Gamepad2, Shield, MessageSquare, Image as ImageIcon } from 'lucide-react';
 import type { Booking } from '@/lib/types';
 import React from 'react';
 import { Button } from '@/components/ui/button';
@@ -33,13 +33,13 @@ const sundayShowdownTimes = ['1:00 PM - 4:00 PM', '7:00 PM - 10:00 PM'];
 const tournamentTime = 'Tournament Registration';
 
 
-const BookingTable = ({ bookings }: { bookings: Booking[] }) => {
+const BookingTable = ({ bookings, isChatEnabled = false }: { bookings: Booking[], isChatEnabled?: boolean }) => {
   if (bookings.length === 0) {
     return (
        <Table>
         <TableBody>
             <TableRow>
-                <TableCell colSpan={7} className="text-center text-muted-foreground">
+                <TableCell colSpan={8} className="text-center text-muted-foreground">
                     No bookings for this category yet.
                 </TableCell>
             </TableRow>
@@ -59,11 +59,14 @@ const BookingTable = ({ bookings }: { bookings: Booking[] }) => {
           <TableHead>Date</TableHead>
           <TableHead>Time Slot</TableHead>
           <TableHead>Transaction ID</TableHead>
+          <TableHead>Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {bookings.map((booking) => {
           const bookingDate = new Date(booking.date);
+          const chatRoomId = encodeURIComponent(`${format(bookingDate, 'yyyy-MM-dd')}_${booking.time}`);
+          
           return (
             <TableRow key={booking.id}>
               <TableCell>{booking.teamName}</TableCell>
@@ -73,6 +76,22 @@ const BookingTable = ({ bookings }: { bookings: Booking[] }) => {
               <TableCell>{isValid(bookingDate) ? format(bookingDate, 'PPP') : 'Invalid Date'}</TableCell>
               <TableCell>{booking.time}</TableCell>
               <TableCell>{booking.transactionId}</TableCell>
+              <TableCell className="space-x-2">
+                 {booking.paymentScreenshotDataUrl && (
+                     <Button variant="outline" size="icon" asChild>
+                         <a href={booking.paymentScreenshotDataUrl} target="_blank" rel="noopener noreferrer" title="View Screenshot">
+                            <ImageIcon className="h-4 w-4" />
+                         </a>
+                     </Button>
+                 )}
+                 {isChatEnabled && (
+                    <Button variant="secondary" size="icon" asChild>
+                        <Link href={`/chat/${chatRoomId}?bookingId=${booking.id}&isAdmin=true`} title="Join Chat">
+                            <MessageSquare className="h-4 w-4" />
+                        </Link>
+                    </Button>
+                 )}
+              </TableCell>
             </TableRow>
           );
         })}
@@ -180,7 +199,7 @@ export default function AdminPage() {
                                        {group.time} ({group.bookings.length} Bookings)
                                    </AccordionTrigger>
                                    <AccordionContent>
-                                        <BookingTable bookings={group.bookings} />
+                                        <BookingTable bookings={group.bookings} isChatEnabled={true} />
                                    </AccordionContent>
                                </AccordionItem>
                            ))}
@@ -202,7 +221,7 @@ export default function AdminPage() {
                                        {group.time} ({group.bookings.length} Bookings)
                                    </AccordionTrigger>
                                    <AccordionContent>
-                                        <BookingTable bookings={group.bookings} />
+                                        <BookingTable bookings={group.bookings} isChatEnabled={true}/>
                                    </AccordionContent>
                                </AccordionItem>
                            ))}
