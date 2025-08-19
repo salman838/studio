@@ -15,16 +15,34 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { format } from 'date-fns';
+import { useRouter } from 'next/navigation';
 
 export default function AdminPage() {
   const [bookings, setBookings] = React.useState<Booking[]>([]);
+  const router = useRouter();
 
   React.useEffect(() => {
-    const storedBookings = localStorage.getItem('bookings');
-    if (storedBookings) {
-      setBookings(JSON.parse(storedBookings));
+    const isAuthenticated = localStorage.getItem('isAdminAuthenticated');
+    if (isAuthenticated !== 'true') {
+      router.replace('/admin/login');
+    }
+  }, [router]);
+
+  React.useEffect(() => {
+    // This effect should only run if the user is authenticated.
+    const isAuthenticated = localStorage.getItem('isAdminAuthenticated');
+    if (isAuthenticated === 'true') {
+        const storedBookings = localStorage.getItem('bookings');
+        if (storedBookings) {
+          setBookings(JSON.parse(storedBookings));
+        }
     }
   }, []);
+
+  // Don't render anything if not authenticated, as we're redirecting.
+  if (localStorage.getItem('isAdminAuthenticated') !== 'true') {
+    return null;
+  }
 
   return (
     <div className="flex flex-col min-h-screen">
