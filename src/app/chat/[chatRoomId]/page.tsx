@@ -76,7 +76,9 @@ export default function ChatRoomPage() {
     setBooking(currentBooking);
 
     // Load existing messages from localStorage
-    const allMessages: ChatMessage[] = JSON.parse(localStorage.getItem(`chat_${chatRoomId}`) || '[]');
+    const storedMessages = JSON.parse(localStorage.getItem(`chat_${chatRoomId}`) || '[]');
+    const allMessages: ChatMessage[] = Array.isArray(storedMessages) ? storedMessages : [];
+    
     setMessages(allMessages.map(msg => ({
         ...msg,
         isSelf: msg.userId === user?.id,
@@ -124,8 +126,10 @@ export default function ChatRoomPage() {
       isAdmin,
     };
     
-    const updatedMessages = [...messages, message];
-    setMessages(updatedMessages);
+    const existingMessages: ChatMessage[] = JSON.parse(localStorage.getItem(`chat_${chatRoomId}`) || '[]');
+    const updatedMessages = [...existingMessages, message];
+
+    setMessages(updatedMessages.map(msg => ({...msg, isSelf: msg.userId === currentUser.id})));
 
     // Save to localStorage
     const messagesToStore = updatedMessages.map(({isSelf, ...rest}) => rest); // Don't store isSelf

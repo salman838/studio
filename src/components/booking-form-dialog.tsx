@@ -46,7 +46,7 @@ const createFormSchema = (isPaid: boolean) => z.object({
   }),
   paymentScreenshot: z
     .any()
-    .refine((files) => !isPaid || files?.length == 1, "Payment screenshot is required.")
+    .refine((files) => !isPaid || (files && files?.length >= 1), "Payment screenshot is required.")
     .refine((files) => !isPaid || files?.[0]?.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
     .refine(
       (files) => !isPaid || ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),

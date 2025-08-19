@@ -27,7 +27,7 @@ function calculateIdpTime(matchTime: string): string {
     hours = 0;
   }
 
-  let totalMinutes = hours * 60 + minutes;
+  let totalMinutes = hours * 60 + (minutes || 0);
   totalMinutes -= 15;
 
   let idpHours = Math.floor(totalMinutes / 60);

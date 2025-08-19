@@ -23,7 +23,8 @@ export default function LoginPage() {
         const user = users.find(u => u.email === email && u.password === password);
 
         if (user) {
-            localStorage.setItem('currentUser', JSON.stringify(user));
+            const { password, ...userToStore } = user;
+            localStorage.setItem('currentUser', JSON.stringify(userToStore));
             toast({
                 title: 'Success!',
                 description: 'You have successfully logged in.',

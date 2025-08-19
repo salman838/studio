@@ -36,7 +36,7 @@ export type Booking = {
     time: string;
     transactionId: string;
     paymentScreenshotDataUrl?: string;
-}
+};
 
 export type ChatMessage = {
   id: string; // Unique message ID
@@ -46,6 +46,7 @@ export type ChatMessage = {
   message: string;
   timestamp: string; // ISO string
   isSelf: boolean; // Indicates if the message was sent by the current user
+  isAdmin: boolean;
 };
 
 export type UserProfile = {
