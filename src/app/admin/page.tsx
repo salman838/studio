@@ -35,7 +35,7 @@ const tournamentTime = 'Tournament Registration';
 
 const groupBookingsByDate = (bookings: Booking[]) => {
     return bookings.reduce((acc, booking) => {
-        if (!isValid(parseISO(booking.date))) return acc;
+        if (!booking.date || !isValid(parseISO(booking.date))) return acc;
         const dateStr = format(parseISO(booking.date), 'yyyy-MM-dd');
         if (!acc[dateStr]) {
             acc[dateStr] = [];
