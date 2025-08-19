@@ -3,7 +3,7 @@
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { Clock, Users, IndianRupee, Trophy, Infinity } from 'lucide-react';
+import { Clock, Users, IndianRupee, Trophy, Infinity, Info } from 'lucide-react';
 import type { TimeSlot } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Badge } from './ui/badge';
@@ -12,12 +12,42 @@ interface TimeSlotCardProps {
   slot: TimeSlot;
   onBook: () => void;
   isBookable?: boolean;
+  isDailyScrim?: boolean;
 }
 
-export function TimeSlotCard({ slot, onBook, isBookable = true }: TimeSlotCardProps) {
+function calculateIdpTime(matchTime: string): string {
+  const [time, period] = matchTime.split(' ');
+  let [hours, minutes] = time.split(':').map(Number);
+
+  if (period === 'PM' && hours !== 12) {
+    hours += 12;
+  }
+  if (period === 'AM' && hours === 12) {
+    hours = 0;
+  }
+
+  let totalMinutes = hours * 60 + minutes;
+  totalMinutes -= 10;
+
+  let idpHours = Math.floor(totalMinutes / 60);
+  const idpMinutes = totalMinutes % 60;
+  
+  const idpPeriod = idpHours >= 12 ? 'PM' : 'AM';
+  idpHours = idpHours % 12;
+  if (idpHours === 0) {
+    idpHours = 12;
+  }
+
+  return `${idpHours}:${idpMinutes.toString().padStart(2, '0')} ${idpPeriod}`;
+}
+
+
+export function TimeSlotCard({ slot, onBook, isBookable = true, isDailyScrim = false }: TimeSlotCardProps) {
   const isFull = !slot.isUnlimited && slot.available === 0;
   const progress = slot.isUnlimited ? 100 : (slot.available / slot.total) * 100;
   const isDisabled = isFull || !isBookable;
+
+  const idpTime = isDailyScrim ? calculateIdpTime(slot.time) : null;
 
   return (
     <Card className={cn(
@@ -49,6 +79,12 @@ export function TimeSlotCard({ slot, onBook, isBookable = true }: TimeSlotCardPr
         )}
       </CardHeader>
       <CardContent className="flex-grow">
+        {idpTime && (
+            <div className="text-xs text-muted-foreground flex items-center gap-2 mb-3 bg-muted p-2 rounded-md">
+                <Info size={14} />
+                <span>IDP Time: {idpTime}</span>
+            </div>
+        )}
         <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2 text-muted-foreground">
                 <Users className="h-5 w-5" />

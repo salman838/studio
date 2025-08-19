@@ -233,7 +233,7 @@ export default function Home() {
                       <h2 className="text-2xl font-bold tracking-tighter font-headline text-center justify-center">Daily Scrims</h2>
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                       {slots.filter(s => dailyScrimsSlots.some(ds => ds.id === s.id)).map(slot => (
-                          <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} />
+                          <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} isDailyScrim={true} />
                       ))}
                       </div>
                    </div>
@@ -296,5 +296,3 @@ export default function Home() {
     </div>
   );
 }
-
-    
