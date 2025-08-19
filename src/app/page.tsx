@@ -12,12 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { MatchCard } from '@/components/match-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Info, Trophy } from 'lucide-react';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion"
+import { Separator } from '@/components/ui/separator';
 
 const dailyScrimsSlots: TimeSlot[] = [
   { id: 1, time: '4:00 PM', available: 16, total: 16, price: 10 },
@@ -193,38 +188,38 @@ export default function Home() {
                 <TabsTrigger value="history">Match History</TabsTrigger>
             </TabsList>
             <TabsContent value="book">
-                 <section className="pt-8 pb-12 md:pb-16 lg:pb-20">
-                   <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
-                      <AccordionItem value="item-1">
-                        <AccordionTrigger className="text-2xl font-bold tracking-tighter font-headline text-center justify-center">
-                           <Trophy className="inline-block h-8 w-8 mr-2 text-yellow-400" />
-                           Tournament
-                        </AccordionTrigger>
-                        <AccordionContent className="pt-6">
-                           <div className="flex justify-center">
-                               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                                  {slots.filter(s => tournamentSlots.some(ts => ts.id === s.id)).map(slot => (
-                                      <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} />
-                                  ))}
-                              </div>
+                 <section className="pt-8 pb-12 md:pb-16 lg:pb-20 space-y-12">
+                   <div className="space-y-6">
+                      <h2 className="text-2xl font-bold tracking-tighter font-headline text-center justify-center flex items-center gap-2">
+                        <Trophy className="inline-block h-8 w-8 text-yellow-400" />
+                        Tournament
+                      </h2>
+                       <div className="flex justify-center">
+                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                              {slots.filter(s => tournamentSlots.some(ts => ts.id === s.id)).map(slot => (
+                                  <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} />
+                              ))}
                           </div>
-                        </AccordionContent>
-                      </AccordionItem>
-                      <AccordionItem value="item-2">
-                        <AccordionTrigger className="text-2xl font-bold tracking-tighter font-headline text-center justify-center">Daily Scrims</AccordionTrigger>
-                        <AccordionContent className="pt-6">
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                          {slots.filter(s => dailyScrimsSlots.some(ds => ds.id === s.id)).map(slot => (
-                              <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} />
-                          ))}
-                          </div>
-                        </AccordionContent>
-                      </AccordionItem>
-                      <AccordionItem value="item-3">
-                        <AccordionTrigger className="text-2xl font-bold tracking-tighter font-headline text-center justify-center">Sunday Showdown</AccordionTrigger>
-                        <AccordionContent className="pt-6">
-                          {isSunday && (
-                              <Alert className="mb-6 max-w-2xl mx-auto">
+                      </div>
+                   </div>
+                   
+                   <Separator />
+
+                   <div className="space-y-6">
+                      <h2 className="text-2xl font-bold tracking-tighter font-headline text-center justify-center">Daily Scrims</h2>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                      {slots.filter(s => dailyScrimsSlots.some(ds => ds.id === s.id)).map(slot => (
+                          <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} />
+                      ))}
+                      </div>
+                   </div>
+
+                   <Separator />
+
+                   <div className="space-y-6">
+                        <h2 className="text-2xl font-bold tracking-tighter font-headline text-center justify-center">Sunday Showdown</h2>
+                         {isSunday && (
+                              <Alert className="mt-6 max-w-2xl mx-auto">
                                   <Info className="h-4 w-4" />
                                   <AlertTitle>Bookings Closed for Today</AlertTitle>
                                   <AlertDescription>
@@ -232,14 +227,12 @@ export default function Home() {
                                   </AlertDescription>
                               </Alert>
                           )}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                          {slots.filter(s => sundayShowdownSlots.some(ss => ss.id === s.id)).map(slot => (
-                              <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} isBookable={!isSunday} />
-                          ))}
-                          </div>
-                        </AccordionContent>
-                      </AccordionItem>
-                    </Accordion>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                        {slots.filter(s => sundayShowdownSlots.some(ss => ss.id === s.id)).map(slot => (
+                            <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} isBookable={!isSunday} />
+                        ))}
+                        </div>
+                   </div>
                 </section>
             </TabsContent>
             <TabsContent value="ongoing">
