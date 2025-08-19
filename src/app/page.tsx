@@ -14,7 +14,7 @@ import { MatchCard } from '@/components/match-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Info, Trophy } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
-import { isSameDay, isSameWeek, startOfDay, format, parseISO } from 'date-fns';
+import { isSameDay, isSameWeek, startOfDay, format, parseISO, differenceInMinutes } from 'date-fns';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 
@@ -43,33 +43,56 @@ const allInitialSlots = [...dailyScrimsSlots, ...sundayShowdownSlots, ...tournam
 const dailyScrimsTimes = dailyScrimsSlots.map(s => s.time);
 const sundayShowdownTimes = sundayShowdownSlots.map(s => s.time);
 
+const getMatchDateTime = (booking: Booking): Date | null => {
+    try {
+        const matchDate = parseISO(booking.date);
+        
+        if (booking.time.includes('-')) { // Handle time ranges like "1:00 PM - 4:00 PM"
+            const startTimeStr = booking.time.split('-')[0].trim();
+            const [hourStr, minuteStr, period] = startTimeStr.match(/(\d+):(\d+)\s(AM|PM)/i)?.slice(1) || [startTimeStr.split(' ')[0], '00', startTimeStr.split(' ')[1]];
+            let hour = parseInt(hourStr);
+            if (period.toUpperCase() === 'PM' && hour !== 12) hour += 12;
+            if (period.toUpperCase() === 'AM' && hour === 12) hour = 0;
+            matchDate.setHours(hour, parseInt(minuteStr) || 0, 0, 0);
+        } else { // Handle single times like "4:00 PM"
+            const [hourStr, period] = booking.time.split(/:| /);
+            let hour = parseInt(hourStr);
+            if (period === 'PM' && hour !== 12) hour += 12;
+            if (period === 'AM' && hour === 12) hour = 0;
+            matchDate.setHours(hour, 0, 0, 0);
+        }
+        return matchDate;
+    } catch(e) {
+        return null;
+    }
+}
+
 // Helper to determine if a slot is in the past.
 export const isPastMatch = (booking: Booking) => {
     const now = new Date();
-    const matchDate = new Date(booking.date);
-    
-    if (booking.time === 'Tournament Registration') {
-        return false;
-    }
-    
-    const timeToCompare = booking.time.includes('-') ? booking.time.split('-')[1].trim() : booking.time;
-    const [hourStr, period] = timeToCompare.split(/:| /);
-    let hour = parseInt(hourStr);
-    
-    if (period === 'PM' && hour !== 12) {
-        hour += 12;
-    }
-    if (period === 'AM' && hour === 12) { 
-        hour = 0;
-    }
+    if (booking.time === 'Tournament Registration') return false;
 
-    matchDate.setHours(hour, 0, 0, 0);
+    const matchDateTime = getMatchDateTime(booking);
+    if (!matchDateTime) return false;
 
-    return matchDate < now;
+    // For ranges, the match is "past" after the end time.
+    if (booking.time.includes('-')) {
+        const endTimeStr = booking.time.split('-')[1].trim();
+         const [hourStr, minuteStr, period] = endTimeStr.match(/(\d+):(\d+)\s(AM|PM)/i)?.slice(1) || [endTimeStr.split(' ')[0], '00', endTimeStr.split(' ')[1]];
+        let hour = parseInt(hourStr);
+        if (period.toUpperCase() === 'PM' && hour !== 12) hour += 12;
+        if (period.toUpperCase() === 'AM' && hour === 12) hour = 0;
+        const endDateTime = new Date(matchDateTime);
+        endDateTime.setHours(hour, parseInt(minuteStr) || 0, 0, 0);
+        return endDateTime < now;
+    }
+    
+    return matchDateTime < now;
 }
 
 const groupBookingsByDate = (bookings: Booking[]) => {
     return bookings.reduce((acc, booking) => {
+        if (!booking.date || !isValid(parseISO(booking.date))) return acc;
         const dateStr = format(parseISO(booking.date), 'yyyy-MM-dd');
         if (!acc[dateStr]) {
             acc[dateStr] = [];
@@ -134,6 +157,49 @@ export default function Home() {
       });
       setSlots(updatedSlots);
     }
+  }, []);
+
+  // Handle notifications
+  useEffect(() => {
+    if ("Notification" in window && Notification.permission !== "granted" && Notification.permission !== "denied") {
+        Notification.requestPermission();
+    }
+
+    const checkUpcomingMatches = () => {
+        const userBookings: Booking[] = JSON.parse(localStorage.getItem('bookings') || '[]').filter((b: Booking) => {
+             const user = localStorage.getItem('currentUser');
+             return user ? b.userId === JSON.parse(user).id : false;
+        });
+
+        const onGoing = userBookings.filter(b => !isPastMatch(b));
+        const notifiedMatchIds = JSON.parse(localStorage.getItem('notifiedMatchIds') || '[]');
+
+        onGoing.forEach(booking => {
+            if (notifiedMatchIds.includes(booking.id)) return;
+
+            const matchDateTime = getMatchDateTime(booking);
+            if (!matchDateTime) return;
+            
+            const minutesUntilMatch = differenceInMinutes(matchDateTime, new Date());
+            
+            if (minutesUntilMatch > 19 && minutesUntilMatch <= 20) {
+                 if (Notification.permission === "granted") {
+                    new Notification('Upcoming Match Reminder', {
+                        body: `Your match for ${booking.time} is starting in 20 minutes!`,
+                        icon: '/favicon.ico'
+                    });
+                    
+                    notifiedMatchIds.push(booking.id);
+                    localStorage.setItem('notifiedMatchIds', JSON.stringify(notifiedMatchIds));
+                 }
+            }
+        });
+    };
+
+    const intervalId = setInterval(checkUpcomingMatches, 60000); // Check every minute
+
+    return () => clearInterval(intervalId);
+
   }, []);
 
   const handleBookSlot = (slot: TimeSlot) => {
@@ -373,3 +439,4 @@ export default function Home() {
     </div>
   );
 }
+
