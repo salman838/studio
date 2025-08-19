@@ -178,7 +178,7 @@ export default function Home() {
       
       <ConfirmationDialog
         isOpen={!!confirmationDetails}
-        onOpenChange={(open) => !open && setConfirmationeDetails(null)}
+        onOpenChange={(open) => !open && setConfirmationDetails(null)}
         details={confirmationDetails}
       />
     </div>
