@@ -16,40 +16,115 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { format, isValid } from 'date-fns';
 import { useRouter } from 'next/navigation';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+
+
+const dailyScrimsTimes = [
+  '4:00 PM', '5:00 PM', '6:00 PM', '7:00 PM', '8:00 PM', '9:00 PM', '10:00 PM'
+];
+
+const sundayShowdownTimes = ['1:00 PM - 4:00 PM', '7:00 PM - 10:00 PM'];
+const tournamentTime = 'Tournament Registration';
+
+
+const BookingTable = ({ bookings }: { bookings: Booking[] }) => {
+  if (bookings.length === 0) {
+    return (
+       <Table>
+        <TableBody>
+            <TableRow>
+                <TableCell colSpan={7} className="text-center text-muted-foreground">
+                    No bookings for this category yet.
+                </TableCell>
+            </TableRow>
+        </TableBody>
+       </Table>
+    )
+  }
+
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Team Name</TableHead>
+          <TableHead>Name</TableHead>
+          <TableHead>BGMI ID</TableHead>
+          <TableHead>Phone</TableHead>
+          <TableHead>Date</TableHead>
+          <TableHead>Time Slot</TableHead>
+          <TableHead>Transaction ID</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {bookings.map((booking, index) => {
+          const bookingDate = new Date(booking.date);
+          return (
+            <TableRow key={index}>
+              <TableCell>{booking.teamName}</TableCell>
+              <TableCell>{booking.name}</TableCell>
+              <TableCell>{booking.bgmiId}</TableCell>
+              <TableCell>{booking.phone}</TableCell>
+              <TableCell>{isValid(bookingDate) ? format(bookingDate, 'PPP') : 'Invalid Date'}</TableCell>
+              <TableCell>{booking.time}</TableCell>
+              <TableCell>{booking.transactionId}</TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
+  );
+};
+
 
 export default function AdminPage() {
   const [bookings, setBookings] = React.useState<Booking[]>([]);
-  const router = useRouter();
   const [isAuthenticated, setIsAuthenticated] = React.useState(false);
+  const router = useRouter();
 
   React.useEffect(() => {
     const authStatus = localStorage.getItem('isAdminAuthenticated');
     if (authStatus !== 'true') {
       router.replace('/admin/login');
     } else {
-        setIsAuthenticated(true);
+      setIsAuthenticated(true);
     }
   }, [router]);
 
   React.useEffect(() => {
     if (isAuthenticated) {
-        const storedBookings = localStorage.getItem('bookings');
-        if (storedBookings) {
-          try {
-            const parsedBookings = JSON.parse(storedBookings);
-            if (Array.isArray(parsedBookings)) {
-                setBookings(parsedBookings);
-            }
-          } catch (e) {
-            console.error("Failed to parse bookings from localStorage", e);
+      const storedBookings = localStorage.getItem('bookings');
+      if (storedBookings) {
+        try {
+          const parsedBookings = JSON.parse(storedBookings);
+          if (Array.isArray(parsedBookings)) {
+            setBookings(parsedBookings);
           }
+        } catch (e) {
+          console.error("Failed to parse bookings from localStorage", e);
         }
+      }
     }
   }, [isAuthenticated]);
 
   if (!isAuthenticated) {
     return null;
   }
+
+  const dailyScrimsBookings = bookings.filter(b => dailyScrimsTimes.includes(b.time));
+  const sundayShowdownBookings = bookings.filter(b => sundayShowdownTimes.includes(b.time));
+  const tournamentBookings = bookings.filter(b => b.time === tournamentTime);
+  
+  const dailyScrimsByTime = dailyScrimsTimes.map(time => ({
+      time,
+      bookings: dailyScrimsBookings.filter(b => b.time === time)
+  }));
+
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -60,8 +135,8 @@ export default function AdminPage() {
             <span className="font-bold font-headline">Battlegrounds Booking</span>
           </div>
           <div className="flex flex-1 items-center justify-end space-x-2">
-             <Button variant="ghost" asChild>
-                <Link href="/">Home</Link>
+            <Button variant="ghost" asChild>
+              <Link href="/">Home</Link>
             </Button>
             <Button variant="ghost">Login</Button>
           </div>
@@ -76,53 +151,61 @@ export default function AdminPage() {
               Admin Dashboard
             </h1>
             <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed mt-4">
-              Here are all the customer booking details.
+              View and manage all customer bookings.
             </p>
           </section>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>All Bookings</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Team Name</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>BGMI ID</TableHead>
-                    <TableHead>Phone</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Time Slot</TableHead>
-                    <TableHead>Transaction ID</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {bookings.length > 0 ? (
-                    bookings.map((booking, index) => {
-                      const bookingDate = new Date(booking.date);
-                      return (
-                      <TableRow key={index}>
-                        <TableCell>{booking.teamName}</TableCell>
-                        <TableCell>{booking.name}</TableCell>
-                        <TableCell>{booking.bgmiId}</TableCell>
-                        <TableCell>{booking.phone}</TableCell>
-                        <TableCell>{isValid(bookingDate) ? format(bookingDate, 'PPP') : 'Invalid Date'}</TableCell>
-                        <TableCell>{booking.time}</TableCell>
-                        <TableCell>{booking.transactionId}</TableCell>
-                      </TableRow>
-                    )})
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={7} className="text-center">
-                        No bookings yet.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+          <Tabs defaultValue="daily_scrims" className="w-full">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="daily_scrims">Daily Scrims</TabsTrigger>
+              <TabsTrigger value="sunday_showdown">Sunday Showdown</TabsTrigger>
+              <TabsTrigger value="tournament">Tournament</TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="daily_scrims" className="py-6">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Daily Scrims Bookings</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Accordion type="multiple" className="w-full">
+                           {dailyScrimsByTime.map(group => (
+                               <AccordionItem value={group.time} key={group.time}>
+                                   <AccordionTrigger className="text-lg font-headline">
+                                       {group.time} ({group.bookings.length} Bookings)
+                                   </AccordionTrigger>
+                                   <AccordionContent>
+                                        <BookingTable bookings={group.bookings} />
+                                   </AccordionContent>
+                               </AccordionItem>
+                           ))}
+                        </Accordion>
+                    </CardContent>
+                </Card>
+            </TabsContent>
+
+            <TabsContent value="sunday_showdown" className="py-6">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Sunday Showdown Bookings</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                       <BookingTable bookings={sundayShowdownBookings} />
+                    </CardContent>
+                </Card>
+            </TabsContent>
+            
+            <TabsContent value="tournament" className="py-6">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Tournament Registrations</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                       <BookingTable bookings={tournamentBookings} />
+                    </CardContent>
+                </Card>
+            </TabsContent>
+          </Tabs>
         </div>
       </main>
     </div>
