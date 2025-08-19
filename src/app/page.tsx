@@ -24,8 +24,8 @@ const dailyScrimsSlots: TimeSlot[] = [
 ];
 
 const sundayShowdownSlots: TimeSlot[] = [
-    { id: 8, time: '1:00 PM - 4:00 PM', available: 25, total: 25, price: 25 },
-    { id: 9, time: '7:00 PM - 10:00 PM', available: 25, total: 25, price: 25 },
+    { id: 8, time: '1:00 PM - 4:00 PM', available: 18, total: 18, price: 40 },
+    { id: 9, time: '7:00 PM - 10:00 PM', available: 18, total: 18, price: 40 },
 ];
 
 const allInitialSlots = [...dailyScrimsSlots, ...sundayShowdownSlots];
