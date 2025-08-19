@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
 import { Clock, Gamepad2, Hash, User, Users, Calendar } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format, isValid } from 'date-fns';
 
 
 interface MatchCardProps {
@@ -14,6 +14,8 @@ interface MatchCardProps {
 }
 
 export function MatchCard({ booking, isHistory = false }: MatchCardProps) {
+    const bookingDate = new Date(booking.date);
+
     return (
         <Card className={cn(isHistory && "bg-muted/50 border-dashed")}>
             <CardHeader>
@@ -41,7 +43,7 @@ export function MatchCard({ booking, isHistory = false }: MatchCardProps) {
                     <Calendar className="h-4 w-4 text-muted-foreground" />
                      <div>
                         <p className="text-muted-foreground text-xs">Date</p>
-                        <p className="font-medium">{format(new Date(booking.date), 'PPP')}</p>
+                        <p className="font-medium">{isValid(bookingDate) ? format(bookingDate, 'PPP') : 'Invalid Date'}</p>
                     </div>
                 </div>
                  <div className="flex items-center gap-2">
