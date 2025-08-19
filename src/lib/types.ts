@@ -26,6 +26,7 @@ export type ConfirmationDetails = {
 };
 
 export type Booking = {
+    id: string; // Unique ID for each booking
     name: string;
     bgmiId: string;
     phone: string;
@@ -34,3 +35,12 @@ export type Booking = {
     time: string;
     transactionId: string;
 }
+
+export type ChatMessage = {
+  id: string; // Unique message ID
+  bookingId: string; // Links message to a booking
+  author: string; // Author's team name
+  message: string;
+  timestamp: string; // ISO string
+  isSelf: boolean; // Indicates if the message was sent by the current user
+};

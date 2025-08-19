@@ -1,20 +1,33 @@
 'use client';
 
 import type { Booking } from '@/lib/types';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
-import { Clock, Gamepad2, Hash, User, Users, Calendar } from 'lucide-react';
+import { Clock, Gamepad2, Hash, User, Users, Calendar, MessageSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format, isValid } from 'date-fns';
+import { Button } from './ui/button';
+import Link from 'next/link';
+import React from 'react';
 
 
 interface MatchCardProps {
     booking: Booking;
     isHistory?: boolean;
+    isDailyScrim?: boolean;
 }
 
-export function MatchCard({ booking, isHistory = false }: MatchCardProps) {
+export function MatchCard({ booking, isHistory = false, isDailyScrim = false }: MatchCardProps) {
     const bookingDate = new Date(booking.date);
+    const [isUserBooking, setIsUserBooking] = React.useState(false);
+
+    React.useEffect(() => {
+        const myBookingIds = JSON.parse(localStorage.getItem('myBookingIds') || '[]');
+        setIsUserBooking(myBookingIds.includes(booking.id));
+    }, [booking.id]);
+
+    const canJoinChat = isUserBooking && isDailyScrim && !isHistory;
+    const chatRoomId = encodeURIComponent(`${format(bookingDate, 'yyyy-MM-dd')}-${booking.time}`);
 
     return (
         <Card className={cn(isHistory && "bg-muted/50 border-dashed")}>
@@ -68,6 +81,16 @@ export function MatchCard({ booking, isHistory = false }: MatchCardProps) {
                     </div>
                 </div>
             </CardContent>
+            {canJoinChat && (
+                 <CardFooter>
+                    <Button asChild className="w-full sm:w-auto">
+                        <Link href={`/chat/${chatRoomId}?bookingId=${booking.id}`}>
+                            <MessageSquare className="mr-2 h-4 w-4" />
+                            Join Chat
+                        </Link>
+                    </Button>
+                </CardFooter>
+            )}
         </Card>
     )
 }

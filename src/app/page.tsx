@@ -37,9 +37,10 @@ const tournamentSlots: TimeSlot[] = [
 
 const allInitialSlots = [...dailyScrimsSlots, ...sundayShowdownSlots, ...tournamentSlots];
 
+const dailyScrimsTimes = dailyScrimsSlots.map(s => s.time);
 
 // Helper to determine if a slot is in the past.
-const isPastMatch = (booking: Booking) => {
+export const isPastMatch = (booking: Booking) => {
     const now = new Date();
     const matchDate = new Date(booking.date);
     
@@ -119,6 +120,7 @@ export default function Home() {
     if (!selectedSlot) return;
 
     const newBooking: Booking = {
+        id: crypto.randomUUID(), // Assign a unique ID to the booking
         name: formData.name,
         bgmiId: formData.bgmiId,
         phone: formData.phone,
@@ -131,6 +133,12 @@ export default function Home() {
     const updatedBookings = [...bookings, newBooking];
     setBookings(updatedBookings);
     localStorage.setItem('bookings', JSON.stringify(updatedBookings));
+
+     // Also store the user's new booking ID in a separate local storage item
+    const myBookingIds = JSON.parse(localStorage.getItem('myBookingIds') || '[]');
+    myBookingIds.push(newBooking.id);
+    localStorage.setItem('myBookingIds', JSON.stringify(myBookingIds));
+
 
     if (!selectedSlot.isUnlimited) {
         setSlots(prevSlots =>
@@ -246,7 +254,7 @@ export default function Home() {
             <TabsContent value="ongoing">
                 <div className="py-8 space-y-4">
                     {onGoingMatches.length > 0 ? (
-                        onGoingMatches.map((booking, index) => <MatchCard key={index} booking={booking} />)
+                        onGoingMatches.map((booking) => <MatchCard key={booking.id} booking={booking} isDailyScrim={dailyScrimsTimes.includes(booking.time)} />)
                     ) : (
                         <p className="text-center text-muted-foreground py-10">You have no on-going matches.</p>
                     )}
@@ -255,7 +263,7 @@ export default function Home() {
             <TabsContent value="history">
                 <div className="py-8 space-y-4">
                     {pastMatches.length > 0 ? (
-                         pastMatches.map((booking, index) => <MatchCard key={index} booking={booking} isHistory={true}/>)
+                         pastMatches.map((booking) => <MatchCard key={booking.id} booking={booking} isHistory={true}/>)
                     ) : (
                         <p className="text-center text-muted-foreground py-10">You have no past matches.</p>
                     )}

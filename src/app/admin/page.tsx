@@ -62,10 +62,10 @@ const BookingTable = ({ bookings }: { bookings: Booking[] }) => {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {bookings.map((booking, index) => {
+        {bookings.map((booking) => {
           const bookingDate = new Date(booking.date);
           return (
-            <TableRow key={index}>
+            <TableRow key={booking.id}>
               <TableCell>{booking.teamName}</TableCell>
               <TableCell>{booking.name}</TableCell>
               <TableCell>{booking.bgmiId}</TableCell>
