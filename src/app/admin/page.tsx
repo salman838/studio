@@ -273,19 +273,28 @@ export default function AdminPage() {
                         <CardTitle>Tournament Registrations</CardTitle>
                     </CardHeader>
                     <CardContent>
-                       {Object.keys(tournamentBookingsByDate).length > 0 ? (
-                            Object.entries(tournamentBookingsByDate).sort(([dateA], [dateB]) => new Date(dateA).getTime() - new Date(dateB).getTime()).map(([date, dateBookings]) => (
-                                <div key={date} className="mb-6">
-                                    <h3 className="flex items-center gap-2 text-lg font-semibold mb-3 p-2 bg-muted rounded-md">
-                                         <Calendar className="h-5 w-5" />
-                                         {format(parseISO(date), 'PPP')}
-                                    </h3>
-                                    <BookingTable bookings={dateBookings} />
-                                </div>
-                            ))
-                        ) : (
-                             <p className="text-center text-muted-foreground py-10">No tournament registrations yet.</p>
-                        )}
+                       <Accordion type="single" collapsible className="w-full">
+                           <AccordionItem value="tournament-registrations">
+                               <AccordionTrigger className="text-lg font-headline">
+                                   View Registrations ({tournamentBookings.length} Bookings)
+                               </AccordionTrigger>
+                               <AccordionContent>
+                                   {Object.keys(tournamentBookingsByDate).length > 0 ? (
+                                        Object.entries(tournamentBookingsByDate).sort(([dateA], [dateB]) => new Date(dateA).getTime() - new Date(dateB).getTime()).map(([date, dateBookings]) => (
+                                            <div key={date} className="mb-6">
+                                                <h3 className="flex items-center gap-2 text-lg font-semibold mb-3 p-2 bg-muted rounded-md">
+                                                     <Calendar className="h-5 w-5" />
+                                                     {format(parseISO(date), 'PPP')}
+                                                </h3>
+                                                <BookingTable bookings={dateBookings} />
+                                            </div>
+                                        ))
+                                    ) : (
+                                         <p className="text-center text-muted-foreground py-10">No tournament registrations yet.</p>
+                                    )}
+                               </AccordionContent>
+                           </AccordionItem>
+                       </Accordion>
                     </CardContent>
                 </Card>
             </TabsContent>
