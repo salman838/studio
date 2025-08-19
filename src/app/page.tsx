@@ -8,6 +8,8 @@ import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import type { TimeSlot, BookingFormData, ConfirmationDetails, Booking } from '@/lib/types';
 import { Gamepad2, Shield } from 'lucide-react';
 import Link from 'next/link';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { MatchCard } from '@/components/match-card';
 
 const initialSlots: TimeSlot[] = [
   { id: 1, time: '7:00 PM', available: 16, total: 16 },
@@ -15,6 +17,22 @@ const initialSlots: TimeSlot[] = [
   { id: 3, time: '9:00 PM', available: 16, total: 16 },
   { id: 4, time: '10:00 PM', available: 12, total: 16 },
 ];
+
+// Helper to determine if a slot is in the past.
+// For demonstration, we'll consider slots before the current hour as "past".
+const isPastSlot = (time: string) => {
+    const now = new Date();
+    const [hourStr, period] = time.split(/:| /);
+    let hour = parseInt(hourStr);
+    if (period === 'PM' && hour !== 12) {
+        hour += 12;
+    }
+    if (period === 'AM' && hour === 12) { // Midnight case
+        hour = 0;
+    }
+    return hour < now.getHours();
+}
+
 
 export default function Home() {
   const [slots, setSlots] = useState<TimeSlot[]>(initialSlots);
@@ -28,7 +46,6 @@ export default function Home() {
       const parsedBookings: Booking[] = JSON.parse(storedBookings);
       setBookings(parsedBookings);
 
-      // Recalculate available slots based on stored bookings
       const updatedSlots = initialSlots.map(slot => {
         const bookingsForSlot = parsedBookings.filter(b => b.time === slot.time).length;
         return {
@@ -77,6 +94,10 @@ export default function Home() {
 
     setSelectedSlot(null);
   };
+  
+  const onGoingMatches = bookings.filter(b => !isPastSlot(b.time));
+  const pastMatches = bookings.filter(b => isPastSlot(b.time));
+
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -93,29 +114,58 @@ export default function Home() {
                 Admin
               </Link>
             </Button>
-            <Button variant="ghost">Login</Button>
+            <Button variant="ghost" asChild>
+                <Link href="/login">Login</Link>
+            </Button>
           </div>
         </div>
       </header>
 
       <main className="flex-1">
         <div className="container relative">
-          <section className="py-12 md:py-16 lg:py-20 text-center">
+           <section className="py-12 md:py-16 lg:py-20 text-center">
             <h1 className="text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl lg:text-6xl font-headline">
               Book Your Match Slot
             </h1>
             <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed mt-4">
-              Four time slots available daily. Each slot has a 16 player capacity. Book now before they fill up!
+              Book your slot, check on-going matches, and view your match history.
             </p>
           </section>
 
-          <section className="pb-12 md:pb-16 lg:pb-20">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {slots.map(slot => (
-                <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} />
-              ))}
-            </div>
-          </section>
+          <Tabs defaultValue="book" className="w-full">
+            <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="book">Book a Slot</TabsTrigger>
+                <TabsTrigger value="ongoing">On-going Matches</TabsTrigger>
+                <TabsTrigger value="history">Match History</TabsTrigger>
+            </TabsList>
+            <TabsContent value="book">
+                 <section className="pt-8 pb-12 md:pb-16 lg:pb-20">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {slots.map(slot => (
+                        <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} />
+                    ))}
+                    </div>
+                </section>
+            </TabsContent>
+            <TabsContent value="ongoing">
+                <div className="py-8 space-y-4">
+                    {onGoingMatches.length > 0 ? (
+                        onGoingMatches.map((booking, index) => <MatchCard key={index} booking={booking} />)
+                    ) : (
+                        <p className="text-center text-muted-foreground py-10">You have no on-going matches.</p>
+                    )}
+                </div>
+            </TabsContent>
+            <TabsContent value="history">
+                <div className="py-8 space-y-4">
+                    {pastMatches.length > 0 ? (
+                         pastMatches.map((booking, index) => <MatchCard key={index} booking={booking} isHistory={true}/>)
+                    ) : (
+                        <p className="text-center text-muted-foreground py-10">You have no past matches.</p>
+                    )}
+                </div>
+            </TabsContent>
+          </Tabs>
         </div>
       </main>
 
@@ -128,7 +178,7 @@ export default function Home() {
       
       <ConfirmationDialog
         isOpen={!!confirmationDetails}
-        onOpenChange={(open) => !open && setConfirmationDetails(null)}
+        onOpenChange={(open) => !open && setConfirmationeDetails(null)}
         details={confirmationDetails}
       />
     </div>

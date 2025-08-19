@@ -1,0 +1,56 @@
+'use client';
+
+import type { Booking } from '@/lib/types';
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Badge } from './ui/badge';
+import { Clock, Gamepad2, Hash, User } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+
+interface MatchCardProps {
+    booking: Booking;
+    isHistory?: boolean;
+}
+
+export function MatchCard({ booking, isHistory = false }: MatchCardProps) {
+    return (
+        <Card className={cn(isHistory && "bg-muted/50 border-dashed")}>
+            <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <Clock className="h-6 w-6 text-primary" />
+                        <span className="font-headline text-xl">{booking.time}</span>
+                    </div>
+                    {isHistory ? (
+                        <Badge variant="outline">Played</Badge>
+                    ) : (
+                        <Badge>On-going</Badge>
+                    )}
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+                 <div className="flex items-center gap-2">
+                    <User className="h-4 w-4 text-muted-foreground" />
+                    <div>
+                        <p className="text-muted-foreground text-xs">Name</p>
+                        <p className="font-medium">{booking.name}</p>
+                    </div>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Gamepad2 className="h-4 w-4 text-muted-foreground" />
+                     <div>
+                        <p className="text-muted-foreground text-xs">BGMI ID</p>
+                        <p className="font-medium">{booking.bgmiId}</p>
+                    </div>
+                </div>
+                 <div className="flex items-center gap-2">
+                    <Hash className="h-4 w-4 text-muted-foreground" />
+                    <div>
+                        <p className="text-muted-foreground text-xs">Transaction ID</p>
+                        <p className="font-mono text-xs">{booking.transactionId}</p>
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+    )
+}
