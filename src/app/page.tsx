@@ -10,6 +10,8 @@ import { Gamepad2, Shield } from 'lucide-react';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { MatchCard } from '@/components/match-card';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Info } from 'lucide-react';
 
 const dailyScrimsSlots: TimeSlot[] = [
   { id: 1, time: '4:00 PM', available: 16, total: 16, price: 10 },
@@ -52,8 +54,12 @@ export default function Home() {
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
   const [confirmationDetails, setConfirmationDetails] = useState<ConfirmationDetails | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [isSunday, setIsSunday] = useState(false);
 
   useEffect(() => {
+    // This will only run on the client, preventing hydration mismatches.
+    setIsSunday(new Date().getDay() === 0);
+
     const storedBookings = localStorage.getItem('bookings');
     if (storedBookings) {
       const parsedBookings: Booking[] = JSON.parse(storedBookings);
@@ -161,9 +167,18 @@ export default function Home() {
                     </div>
 
                     <h2 className="text-2xl font-bold tracking-tighter my-6 font-headline text-center pt-8">Sunday Showdown</h2>
+                    {isSunday && (
+                        <Alert className="mb-6 max-w-2xl mx-auto">
+                            <Info className="h-4 w-4" />
+                            <AlertTitle>Bookings Closed for Today</AlertTitle>
+                            <AlertDescription>
+                                Sunday Showdown slots can only be pre-booked before Sunday.
+                            </AlertDescription>
+                        </Alert>
+                    )}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     {slots.filter(s => sundayShowdownSlots.some(ss => ss.id === s.id)).map(slot => (
-                        <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} />
+                        <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} isBookable={!isSunday} />
                     ))}
                     </div>
                 </section>

@@ -5,18 +5,25 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Clock, Users, IndianRupee } from 'lucide-react';
 import type { TimeSlot } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 interface TimeSlotCardProps {
   slot: TimeSlot;
   onBook: () => void;
+  isBookable?: boolean;
 }
 
-export function TimeSlotCard({ slot, onBook }: TimeSlotCardProps) {
+export function TimeSlotCard({ slot, onBook, isBookable = true }: TimeSlotCardProps) {
   const isFull = slot.available === 0;
   const progress = (slot.available / slot.total) * 100;
+  const isDisabled = isFull || !isBookable;
 
   return (
-    <Card className={`flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1 ${isFull ? 'bg-muted/50' : 'bg-card'}`}>
+    <Card className={cn(
+        "flex flex-col transition-all duration-300", 
+        !isDisabled && "hover:shadow-xl hover:-translate-y-1",
+        (isDisabled) ? 'bg-muted/50' : 'bg-card'
+    )}>
       <CardHeader>
         <CardTitle className="flex items-center justify-between font-headline">
           <div className="flex items-center gap-2">
@@ -45,10 +52,10 @@ export function TimeSlotCard({ slot, onBook }: TimeSlotCardProps) {
         <Button
           className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
           onClick={onBook}
-          disabled={isFull}
+          disabled={isDisabled}
           aria-label={`Book slot for ${slot.time}`}
         >
-          Book Now
+          {isBookable ? 'Book Now' : 'Booking Closed'}
         </Button>
       </CardFooter>
     </Card>
