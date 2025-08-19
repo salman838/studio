@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -38,7 +39,7 @@ const BookingTable = ({ bookings, isChatEnabled = false }: { bookings: Booking[]
     return (
        <Table>
         <TableBody>
-            <TableRow>
+            <TableRow key="no-bookings-row">
                 <TableCell colSpan={8} className="text-center text-muted-foreground">
                     No bookings for this category yet.
                 </TableCell>
