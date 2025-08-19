@@ -65,7 +65,8 @@ const BookingTable = ({ bookings, isChatEnabled = false }: { bookings: Booking[]
       <TableBody>
         {bookings.map((booking) => {
           const bookingDate = new Date(booking.date);
-          const chatRoomId = encodeURIComponent(`${format(bookingDate, 'yyyy-MM-dd')}_${booking.time}`);
+          const isDateValid = isValid(bookingDate);
+          const chatRoomId = isDateValid ? encodeURIComponent(`${format(bookingDate, 'yyyy-MM-dd')}_${booking.time}`) : '';
           
           return (
             <TableRow key={booking.id}>
@@ -73,7 +74,7 @@ const BookingTable = ({ bookings, isChatEnabled = false }: { bookings: Booking[]
               <TableCell>{booking.name}</TableCell>
               <TableCell>{booking.bgmiId}</TableCell>
               <TableCell>{booking.phone}</TableCell>
-              <TableCell>{isValid(bookingDate) ? format(bookingDate, 'PPP') : 'Invalid Date'}</TableCell>
+              <TableCell>{isDateValid ? format(bookingDate, 'PPP') : 'Invalid Date'}</TableCell>
               <TableCell>{booking.time}</TableCell>
               <TableCell>{booking.transactionId}</TableCell>
               <TableCell className="space-x-2">
@@ -84,7 +85,7 @@ const BookingTable = ({ bookings, isChatEnabled = false }: { bookings: Booking[]
                          </a>
                      </Button>
                  )}
-                 {isChatEnabled && (
+                 {isChatEnabled && isDateValid && (
                     <Button variant="secondary" size="icon" asChild>
                         <Link href={`/chat/${chatRoomId}?bookingId=${booking.id}&isAdmin=true`} title="Join Chat">
                             <MessageSquare className="h-4 w-4" />
