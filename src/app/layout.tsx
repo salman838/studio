@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'Battlegrounds Booking',
+  title: 'KARACIAL',
   description: 'Book your slot for the next battlegrounds match.',
 };
 

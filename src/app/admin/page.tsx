@@ -169,7 +169,7 @@ export default function AdminPage() {
         <div className="container flex h-14 items-center">
           <div className="mr-4 flex items-center">
             <Gamepad2 className="h-6 w-6 mr-2 text-primary" />
-            <span className="font-bold font-headline">Battlegrounds Booking</span>
+            <span className="font-bold font-headline">KARACIAL</span>
           </div>
           <div className="flex flex-1 items-center justify-end space-x-2">
             <Button variant="ghost" asChild>
