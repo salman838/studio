@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import type { ConfirmationDetails } from '@/lib/types';
-import { CheckCircle2, Phone, FileCheck, Calendar } from 'lucide-react';
+import { CheckCircle2, Phone, FileCheck, Calendar, Trophy, Ticket } from 'lucide-react';
 import { Separator } from './ui/separator';
 import { format } from 'date-fns';
 
@@ -23,12 +23,16 @@ interface ConfirmationDialogProps {
 export function ConfirmationDialog({ isOpen, onOpenChange, details }: ConfirmationDialogProps) {
   if (!details) return null;
 
+  const isFreeEntry = details.transactionId === 'Free Entry';
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader className="items-center text-center">
           <CheckCircle2 className="h-16 w-16 text-green-500 mb-4" />
-          <DialogTitle className="text-2xl font-headline">Booking Confirmed!</DialogTitle>
+          <DialogTitle className="text-2xl font-headline">
+            {details.time === 'Tournament Registration' ? 'Registration Confirmed!' : 'Booking Confirmed!'}
+          </DialogTitle>
         </DialogHeader>
         <div className="py-4 space-y-6">
             <div className="text-center">
@@ -42,10 +46,12 @@ export function ConfirmationDialog({ isOpen, onOpenChange, details }: Confirmati
 
             <div className="space-y-4">
                 <div className="flex flex-col items-center gap-1">
-                    <span className="text-sm text-muted-foreground">Payment Verification:</span>
+                    <span className="text-sm text-muted-foreground">
+                        {isFreeEntry ? 'Entry Status:' : 'Payment Verification:'}
+                    </span>
                     <Badge variant="secondary" className="text-sm font-mono px-3 py-1">
-                        <FileCheck className="h-4 w-4 mr-2"/>
-                        Screenshot Uploaded
+                        {isFreeEntry ? <Ticket className="h-4 w-4 mr-2"/> : <FileCheck className="h-4 w-4 mr-2"/>}
+                        {isFreeEntry ? 'Free Entry Confirmed' : 'Screenshot Uploaded'}
                     </Badge>
                 </div>
 

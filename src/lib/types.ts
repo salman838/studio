@@ -4,6 +4,8 @@ export type TimeSlot = {
   available: number;
   total: number;
   price: number;
+  prizePool?: string;
+  isUnlimited?: boolean;
 };
 
 export type BookingFormData = {
@@ -12,7 +14,7 @@ export type BookingFormData = {
   phone: string;
   teamName: string;
   date: Date;
-  paymentScreenshot: File;
+  paymentScreenshot?: File;
   terms: boolean;
 };
 

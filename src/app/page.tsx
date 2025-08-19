@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { MatchCard } from '@/components/match-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Info } from 'lucide-react';
+import { Info, Trophy } from 'lucide-react';
 
 const dailyScrimsSlots: TimeSlot[] = [
   { id: 1, time: '4:00 PM', available: 16, total: 16, price: 10 },
@@ -28,13 +28,23 @@ const sundayShowdownSlots: TimeSlot[] = [
     { id: 9, time: '7:00 PM - 10:00 PM', available: 18, total: 18, price: 40 },
 ];
 
-const allInitialSlots = [...dailyScrimsSlots, ...sundayShowdownSlots];
+const tournamentSlots: TimeSlot[] = [
+    { id: 10, time: 'Tournament Registration', available: 1, total: 1, price: 0, prizePool: '5,000', isUnlimited: true },
+];
+
+const allInitialSlots = [...dailyScrimsSlots, ...sundayShowdownSlots, ...tournamentSlots];
 
 
 // Helper to determine if a slot is in the past.
 const isPastMatch = (booking: Booking) => {
     const now = new Date();
     const matchDate = new Date(booking.date);
+    
+    if (booking.time === 'Tournament Registration') {
+        // Tournaments might have specific end dates not captured here. 
+        // For now, let's assume they are never "past" in this basic logic.
+        return false;
+    }
     
     const timeToCompare = booking.time.includes('-') ? booking.time.split('-')[1].trim() : booking.time;
     const [hourStr, period] = timeToCompare.split(/:| /);
@@ -71,6 +81,8 @@ export default function Home() {
       setBookings(parsedBookings);
 
       const updatedSlots = allInitialSlots.map(slot => {
+        if (slot.isUnlimited) return slot;
+
         const bookingsForSlotToday = parsedBookings.filter(b => {
             const bookingDate = new Date(b.date);
             return b.time === slot.time && 
@@ -89,7 +101,7 @@ export default function Home() {
   }, []);
 
   const handleBookSlot = (slot: TimeSlot) => {
-    if (slot.available > 0) {
+    if (slot.available > 0 || slot.isUnlimited) {
       setSelectedSlot(slot);
     }
   };
@@ -104,26 +116,28 @@ export default function Home() {
         teamName: formData.teamName,
         date: formData.date.toISOString(),
         time: selectedSlot.time,
-        transactionId: formData.paymentScreenshot?.name || 'screenshot',
+        transactionId: selectedSlot.price === 0 ? 'Free Entry' : formData.paymentScreenshot?.name || 'screenshot',
     };
     
     const updatedBookings = [...bookings, newBooking];
     setBookings(updatedBookings);
     localStorage.setItem('bookings', JSON.stringify(updatedBookings));
 
-    setSlots(prevSlots =>
-      prevSlots.map(slot =>
-        slot.id === selectedSlot.id
-          ? { ...slot, available: slot.available - 1 }
-          : slot
-      )
-    );
+    if (!selectedSlot.isUnlimited) {
+        setSlots(prevSlots =>
+          prevSlots.map(slot =>
+            slot.id === selectedSlot.id
+              ? { ...slot, available: slot.available - 1 }
+              : slot
+          )
+        );
+    }
     
     setConfirmationDetails({
         name: formData.name,
         time: selectedSlot.time,
         date: formData.date,
-        transactionId: formData.paymentScreenshot?.name || 'screenshot provided',
+        transactionId: newBooking.transactionId,
     });
 
     setSelectedSlot(null);
@@ -195,6 +209,18 @@ export default function Home() {
                     {slots.filter(s => sundayShowdownSlots.some(ss => ss.id === s.id)).map(slot => (
                         <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} isBookable={!isSunday} />
                     ))}
+                    </div>
+                    
+                    <h2 className="text-2xl font-bold tracking-tighter my-6 font-headline text-center pt-8">
+                      <Trophy className="inline-block h-8 w-8 mr-2 text-yellow-400" />
+                      Tournament
+                    </h2>
+                     <div className="flex justify-center">
+                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                            {slots.filter(s => tournamentSlots.some(ts => ts.id === s.id)).map(slot => (
+                                <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} />
+                            ))}
+                        </div>
                     </div>
                 </section>
             </TabsContent>

@@ -36,8 +36,7 @@ import { format } from 'date-fns';
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
-
-const FormSchema = z.object({
+const createFormSchema = (isPaid: boolean) => z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
   bgmiId: z.string().min(5, { message: 'BGMI ID must be at least 5 characters.' }),
   phone: z.string().regex(/^\d{10}$/, { message: 'Please enter a valid 10-digit phone number.' }),
@@ -47,14 +46,15 @@ const FormSchema = z.object({
   }),
   paymentScreenshot: z
     .any()
-    .refine((files) => files?.length == 1, "Payment screenshot is required.")
-    .refine((files) => files?.[0]?.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
+    .refine((files) => !isPaid || files?.length == 1, "Payment screenshot is required.")
+    .refine((files) => !isPaid || files?.[0]?.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
     .refine(
-      (files) => ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
+      (files) => !isPaid || ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
       ".jpg, .jpeg, .png and .webp files are accepted."
-    ),
+    ).optional(),
   terms: z.boolean().refine(val => val === true, { message: 'You must accept the terms and conditions.' }),
 });
+
 
 interface BookingFormDialogProps {
   isOpen: boolean;
@@ -66,6 +66,9 @@ interface BookingFormDialogProps {
 export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: BookingFormDialogProps) {
   const { toast } = useToast();
   const upiId = '9665996499@ybl';
+  
+  const isPaid = slot ? slot.price > 0 : false;
+  const FormSchema = createFormSchema(isPaid);
   
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
@@ -81,7 +84,7 @@ export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: Book
   });
 
   const handleFormSubmit = (data: z.infer<typeof FormSchema>) => {
-    onSubmit({ ...data, paymentScreenshot: data.paymentScreenshot[0]});
+    onSubmit({ ...data, paymentScreenshot: data.paymentScreenshot?.[0]});
     form.reset();
   };
 
@@ -94,40 +97,52 @@ export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: Book
   };
   
   React.useEffect(() => {
-    if (!isOpen) {
-      form.reset();
+    if (isOpen) {
+      form.reset({
+        name: '',
+        bgmiId: '',
+        phone: '',
+        teamName: '',
+        date: undefined,
+        paymentScreenshot: undefined,
+        terms: false,
+      });
     }
   }, [isOpen, form]);
 
   if (!slot) return null;
   
   const isSundaySlot = slot.id === 8 || slot.id === 9;
+  const isTournament = slot.id === 10;
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-headline">Book Slot for {slot.time}</DialogTitle>
+          <DialogTitle className="font-headline">{slot.price > 0 ? `Book Slot for ${slot.time}`: `Register for ${slot.time}`}</DialogTitle>
           <DialogDescription>
-            Complete the payment and enter your details to confirm your booking.
+             {slot.price > 0 ? `Complete the payment and enter your details to confirm your booking.` : `Enter your details to register for the tournament.`}
           </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-4">
-            <div className="rounded-lg border bg-card text-card-foreground shadow-sm p-4 space-y-3">
-                <h3 className="font-semibold">Payment Details</h3>
-                <p className="text-sm text-muted-foreground">
-                    Scan the QR code or use the UPI ID to pay ₹{slot.price}. After payment, upload the screenshot below.
-                </p>
-                <div className="flex items-center space-x-2">
-                    <p className="text-sm font-mono p-2 bg-muted rounded-md flex-grow">{upiId}</p>
-                    <Button variant="outline" size="icon" onClick={copyToClipboard}>
-                        <Copy className="h-4 w-4" />
-                    </Button>
+           {isPaid && (
+            <>
+                <div className="rounded-lg border bg-card text-card-foreground shadow-sm p-4 space-y-3">
+                    <h3 className="font-semibold">Payment Details</h3>
+                    <p className="text-sm text-muted-foreground">
+                        Scan the QR code or use the UPI ID to pay ₹{slot.price}. After payment, upload the screenshot below.
+                    </p>
+                    <div className="flex items-center space-x-2">
+                        <p className="text-sm font-mono p-2 bg-muted rounded-md flex-grow">{upiId}</p>
+                        <Button variant="outline" size="icon" onClick={copyToClipboard}>
+                            <Copy className="h-4 w-4" />
+                        </Button>
+                    </div>
                 </div>
-            </div>
-
-            <Separator />
+                <Separator />
+            </>
+           )}
 
             <Form {...form}>
             <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4">
@@ -232,6 +247,9 @@ export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: Book
                                     // Disable all dates that are not a Sunday or are in the past.
                                     return date.getDay() !== 0 || date < today;
                                 }
+                                if (isTournament) {
+                                    return date < today;
+                                }
                                 // For other slots, just disable past dates.
                                 return date < today;
                             }}
@@ -243,19 +261,21 @@ export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: Book
                     </FormItem>
                   )}
                 />
-                 <FormField
-                  control={form.control}
-                  name="paymentScreenshot"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Payment Screenshot</FormLabel>
-                        <FormControl>
-                          <Input type="file" accept="image/*" {...form.register('paymentScreenshot')} />
-                        </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                {isPaid && (
+                    <FormField
+                    control={form.control}
+                    name="paymentScreenshot"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Payment Screenshot</FormLabel>
+                            <FormControl>
+                            <Input type="file" accept="image/*" {...form.register('paymentScreenshot')} />
+                            </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                )}
                 <FormField
                 control={form.control}
                 name="terms"
