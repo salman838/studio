@@ -10,12 +10,12 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Gamepad2, Shield, MessageSquare, Image as ImageIcon } from 'lucide-react';
+import { Gamepad2, Shield, MessageSquare, Image as ImageIcon, Calendar } from 'lucide-react';
 import type { Booking } from '@/lib/types';
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { format, isValid } from 'date-fns';
+import { format, isValid, parseISO } from 'date-fns';
 import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -33,6 +33,18 @@ const dailyScrimsTimes = [
 const sundayShowdownTimes = ['1:00 PM - 4:00 PM', '7:00 PM - 10:00 PM'];
 const tournamentTime = 'Tournament Registration';
 
+const groupBookingsByDate = (bookings: Booking[]) => {
+    return bookings.reduce((acc, booking) => {
+        if (!isValid(parseISO(booking.date))) return acc;
+        const dateStr = format(parseISO(booking.date), 'yyyy-MM-dd');
+        if (!acc[dateStr]) {
+            acc[dateStr] = [];
+        }
+        acc[dateStr].push(booking);
+        return acc;
+    }, {} as Record<string, Booking[]>);
+};
+
 
 const BookingTable = ({ bookings, isChatEnabled = false }: { bookings: Booking[], isChatEnabled?: boolean }) => {
   if (bookings.length === 0) {
@@ -40,7 +52,7 @@ const BookingTable = ({ bookings, isChatEnabled = false }: { bookings: Booking[]
        <Table>
         <TableBody>
             <TableRow key="no-bookings-row">
-                <TableCell colSpan={8} className="text-center text-muted-foreground">
+                <TableCell colSpan={7} className="text-center text-muted-foreground">
                     No bookings for this category yet.
                 </TableCell>
             </TableRow>
@@ -57,7 +69,6 @@ const BookingTable = ({ bookings, isChatEnabled = false }: { bookings: Booking[]
           <TableHead>Name</TableHead>
           <TableHead>BGMI ID</TableHead>
           <TableHead>Phone</TableHead>
-          <TableHead>Date</TableHead>
           <TableHead>Time Slot</TableHead>
           <TableHead>Transaction ID</TableHead>
           <TableHead>Actions</TableHead>
@@ -75,7 +86,6 @@ const BookingTable = ({ bookings, isChatEnabled = false }: { bookings: Booking[]
               <TableCell>{booking.name}</TableCell>
               <TableCell>{booking.bgmiId}</TableCell>
               <TableCell>{booking.phone}</TableCell>
-              <TableCell>{isDateValid ? format(bookingDate, 'PPP') : 'Invalid Date'}</TableCell>
               <TableCell>{booking.time}</TableCell>
               <TableCell>{booking.transactionId}</TableCell>
               <TableCell className="space-x-2">
@@ -143,14 +153,15 @@ export default function AdminPage() {
   
   const dailyScrimsByTime = dailyScrimsTimes.map(time => ({
       time,
-      bookings: dailyScrimsBookings.filter(b => b.time === time)
+      bookingsByDate: groupBookingsByDate(dailyScrimsBookings.filter(b => b.time === time))
   }));
 
   const sundayShowdownByTime = sundayShowdownTimes.map(time => ({
     time,
-    bookings: sundayShowdownBookings.filter(b => b.time === time)
+    bookingsByDate: groupBookingsByDate(sundayShowdownBookings.filter(b => b.time === time))
   }));
 
+  const tournamentBookingsByDate = groupBookingsByDate(tournamentBookings);
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -198,10 +209,22 @@ export default function AdminPage() {
                            {dailyScrimsByTime.map(group => (
                                <AccordionItem value={group.time} key={group.time}>
                                    <AccordionTrigger className="text-lg font-headline">
-                                       {group.time} ({group.bookings.length} Bookings)
+                                       {group.time} ({Object.values(group.bookingsByDate).flat().length} Bookings)
                                    </AccordionTrigger>
                                    <AccordionContent>
-                                        <BookingTable bookings={group.bookings} isChatEnabled={true} />
+                                        {Object.keys(group.bookingsByDate).length > 0 ? (
+                                            Object.entries(group.bookingsByDate).sort(([dateA], [dateB]) => new Date(dateA).getTime() - new Date(dateB).getTime()).map(([date, dateBookings]) => (
+                                                <div key={date} className="mb-4">
+                                                    <h4 className="flex items-center gap-2 text-md font-semibold mb-2 p-2 bg-muted rounded-md">
+                                                        <Calendar className="h-4 w-4" />
+                                                        {format(parseISO(date), 'PPP')}
+                                                    </h4>
+                                                    <BookingTable bookings={dateBookings} isChatEnabled={true} />
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <p className="text-center text-muted-foreground py-4">No bookings for this time slot yet.</p>
+                                        )}
                                    </AccordionContent>
                                </AccordionItem>
                            ))}
@@ -220,10 +243,22 @@ export default function AdminPage() {
                            {sundayShowdownByTime.map(group => (
                                <AccordionItem value={group.time} key={group.time}>
                                    <AccordionTrigger className="text-lg font-headline">
-                                       {group.time} ({group.bookings.length} Bookings)
+                                       {group.time} ({Object.values(group.bookingsByDate).flat().length} Bookings)
                                    </AccordionTrigger>
                                    <AccordionContent>
-                                        <BookingTable bookings={group.bookings} isChatEnabled={true}/>
+                                       {Object.keys(group.bookingsByDate).length > 0 ? (
+                                            Object.entries(group.bookingsByDate).sort(([dateA], [dateB]) => new Date(dateA).getTime() - new Date(dateB).getTime()).map(([date, dateBookings]) => (
+                                                <div key={date} className="mb-4">
+                                                    <h4 className="flex items-center gap-2 text-md font-semibold mb-2 p-2 bg-muted rounded-md">
+                                                        <Calendar className="h-4 w-4" />
+                                                        {format(parseISO(date), 'PPP')}
+                                                    </h4>
+                                                    <BookingTable bookings={dateBookings} isChatEnabled={true}/>
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <p className="text-center text-muted-foreground py-4">No bookings for this time slot yet.</p>
+                                        )}
                                    </AccordionContent>
                                </AccordionItem>
                            ))}
@@ -238,7 +273,19 @@ export default function AdminPage() {
                         <CardTitle>Tournament Registrations</CardTitle>
                     </CardHeader>
                     <CardContent>
-                       <BookingTable bookings={tournamentBookings} />
+                       {Object.keys(tournamentBookingsByDate).length > 0 ? (
+                            Object.entries(tournamentBookingsByDate).sort(([dateA], [dateB]) => new Date(dateA).getTime() - new Date(dateB).getTime()).map(([date, dateBookings]) => (
+                                <div key={date} className="mb-6">
+                                    <h3 className="flex items-center gap-2 text-lg font-semibold mb-3 p-2 bg-muted rounded-md">
+                                         <Calendar className="h-5 w-5" />
+                                         {format(parseISO(date), 'PPP')}
+                                    </h3>
+                                    <BookingTable bookings={dateBookings} />
+                                </div>
+                            ))
+                        ) : (
+                             <p className="text-center text-muted-foreground py-10">No tournament registrations yet.</p>
+                        )}
                     </CardContent>
                 </Card>
             </TabsContent>

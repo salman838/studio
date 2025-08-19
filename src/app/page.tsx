@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -6,14 +7,14 @@ import { TimeSlotCard } from '@/components/time-slot-card';
 import { BookingFormDialog } from '@/components/booking-form-dialog';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import type { TimeSlot, BookingFormData, ConfirmationDetails, Booking, UserProfile } from '@/lib/types';
-import { Gamepad2, Shield, User } from 'lucide-react';
+import { Gamepad2, Shield, User, Calendar } from 'lucide-react';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { MatchCard } from '@/components/match-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Info, Trophy } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
-import { isSameDay, isSameWeek, startOfDay } from 'date-fns';
+import { isSameDay, isSameWeek, startOfDay, format, parseISO } from 'date-fns';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 
@@ -48,7 +49,6 @@ export const isPastMatch = (booking: Booking) => {
     const matchDate = new Date(booking.date);
     
     if (booking.time === 'Tournament Registration') {
-        // Tournaments are ongoing and don't have a specific end time in this logic
         return false;
     }
     
@@ -59,7 +59,7 @@ export const isPastMatch = (booking: Booking) => {
     if (period === 'PM' && hour !== 12) {
         hour += 12;
     }
-    if (period === 'AM' && hour === 12) { // Midnight case
+    if (period === 'AM' && hour === 12) { 
         hour = 0;
     }
 
@@ -67,6 +67,17 @@ export const isPastMatch = (booking: Booking) => {
 
     return matchDate < now;
 }
+
+const groupBookingsByDate = (bookings: Booking[]) => {
+    return bookings.reduce((acc, booking) => {
+        const dateStr = format(parseISO(booking.date), 'yyyy-MM-dd');
+        if (!acc[dateStr]) {
+            acc[dateStr] = [];
+        }
+        acc[dateStr].push(booking);
+        return acc;
+    }, {} as Record<string, Booking[]>);
+};
 
 
 export default function Home() {
@@ -110,10 +121,8 @@ export default function Home() {
           if (b.time !== slot.time) return false;
           
           if (isSundayShowdown) {
-             // Sunday showdown slots refresh weekly.
             return isSameWeek(today, bookingDate, { weekStartsOn: 0 });
           } else {
-            // Daily scrims refresh daily.
             return isSameDay(today, bookingDate);
           }
         }).length;
@@ -126,6 +135,19 @@ export default function Home() {
       setSlots(updatedSlots);
     }
   }, []);
+
+  const handleBookSlot = (slot: TimeSlot) => {
+    if (!currentUser) {
+        toast({
+            title: "Login Required",
+            description: "Please log in or create an account to book a slot.",
+            variant: "destructive",
+        });
+        router.push('/login');
+        return;
+    }
+    setSelectedSlot(slot);
+  };
 
   const handleBookingSubmit = async (formData: BookingFormData) => {
     if (!selectedSlot || !currentUser) return;
@@ -140,7 +162,7 @@ export default function Home() {
     }
 
     const newBooking: Booking = {
-        id: crypto.randomUUID(), // Assign a unique ID to the booking
+        id: crypto.randomUUID(), 
         userId: currentUser.id,
         name: formData.name,
         bgmiId: formData.bgmiId,
@@ -156,7 +178,6 @@ export default function Home() {
     setBookings(updatedBookings);
     localStorage.setItem('bookings', JSON.stringify(updatedBookings));
 
-     // Also store the user's new booking ID in a separate local storage item
     const myBookingIds = JSON.parse(localStorage.getItem('myBookingIds') || '[]');
     myBookingIds.push(newBooking.id);
     localStorage.setItem('myBookingIds', JSON.stringify(myBookingIds));
@@ -186,6 +207,9 @@ export default function Home() {
   const userBookings = bookings.filter(b => b.userId === currentUser?.id);
   const onGoingMatches = userBookings.filter(b => !isPastMatch(b));
   const pastMatches = userBookings.filter(b => isPastMatch(b));
+  
+  const onGoingMatchesByDate = groupBookingsByDate(onGoingMatches);
+  const pastMatchesByDate = groupBookingsByDate(pastMatches);
 
 
   return (
@@ -285,18 +309,46 @@ export default function Home() {
                 </section>
             </TabsContent>
             <TabsContent value="ongoing">
-                <div className="py-8 space-y-4">
-                    {onGoingMatches.length > 0 ? (
-                        onGoingMatches.map((booking) => <MatchCard key={booking.id} booking={booking} isDailyScrim={dailyScrimsTimes.includes(booking.time)} isSundayShowdown={sundayShowdownTimes.includes(booking.time)} />)
+                <div className="py-8 space-y-6">
+                    {Object.keys(onGoingMatchesByDate).length > 0 ? (
+                        Object.entries(onGoingMatchesByDate)
+                           .sort(([dateA], [dateB]) => new Date(dateA).getTime() - new Date(dateB).getTime())
+                           .map(([date, bookings]) => (
+                            <div key={date}>
+                                <h3 className="text-lg font-semibold flex items-center gap-2 mb-4 p-2 bg-muted rounded-md">
+                                    <Calendar className="h-5 w-5" />
+                                    {format(parseISO(date), 'PPP')}
+                                </h3>
+                                <div className="space-y-4">
+                                  {bookings.map(booking => (
+                                    <MatchCard key={booking.id} booking={booking} isDailyScrim={dailyScrimsTimes.includes(booking.time)} isSundayShowdown={sundayShowdownTimes.includes(booking.time)} />
+                                  ))}
+                                </div>
+                            </div>
+                        ))
                     ) : (
                         <p className="text-center text-muted-foreground py-10">You have no on-going matches.</p>
                     )}
                 </div>
             </TabsContent>
             <TabsContent value="history">
-                <div className="py-8 space-y-4">
-                    {pastMatches.length > 0 ? (
-                         pastMatches.map((booking) => <MatchCard key={booking.id} booking={booking} isHistory={true}/>)
+                 <div className="py-8 space-y-6">
+                    {Object.keys(pastMatchesByDate).length > 0 ? (
+                        Object.entries(pastMatchesByDate)
+                          .sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime())
+                          .map(([date, bookings]) => (
+                            <div key={date}>
+                                <h3 className="text-lg font-semibold flex items-center gap-2 mb-4 p-2 bg-muted rounded-md">
+                                    <Calendar className="h-5 w-5" />
+                                    {format(parseISO(date), 'PPP')}
+                                </h3>
+                                <div className="space-y-4">
+                                    {bookings.map(booking => (
+                                        <MatchCard key={booking.id} booking={booking} isHistory={true}/>
+                                    ))}
+                                </div>
+                            </div>
+                        ))
                     ) : (
                         <p className="text-center text-muted-foreground py-10">You have no past matches.</p>
                     )}
