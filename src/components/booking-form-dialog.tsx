@@ -106,7 +106,7 @@ export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: Book
             <div className="rounded-lg border bg-card text-card-foreground shadow-sm p-4 space-y-3">
                 <h3 className="font-semibold">Payment Details</h3>
                 <p className="text-sm text-muted-foreground">
-                    Scan the QR code or use the UPI ID to pay ₹10. After payment, upload the screenshot below.
+                    Scan the QR code or use the UPI ID to pay ₹{slot.price}. After payment, upload the screenshot below.
                 </p>
                 <div className="flex items-center space-x-2">
                     <p className="text-sm font-mono p-2 bg-muted rounded-md flex-grow">{upiId}</p>

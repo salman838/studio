@@ -3,6 +3,7 @@ export type TimeSlot = {
   time: string;
   available: number;
   total: number;
+  price: number;
 };
 
 export type BookingFormData = {

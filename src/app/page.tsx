@@ -11,21 +11,31 @@ import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { MatchCard } from '@/components/match-card';
 
-const initialSlots: TimeSlot[] = [
-  { id: 1, time: '4:00 PM', available: 16, total: 16 },
-  { id: 2, time: '5:00 PM', available: 16, total: 16 },
-  { id: 3, time: '6:00 PM', available: 16, total: 16 },
-  { id: 4, time: '7:00 PM', available: 16, total: 16 },
-  { id: 5, time: '8:00 PM', available: 16, total: 16 },
-  { id: 6, time: '9:00 PM', available: 16, total: 16 },
-  { id: 7, time: '10:00 PM', available: 12, total: 16 },
+const dailyScrimsSlots: TimeSlot[] = [
+  { id: 1, time: '4:00 PM', available: 16, total: 16, price: 10 },
+  { id: 2, time: '5:00 PM', available: 16, total: 16, price: 10 },
+  { id: 3, time: '6:00 PM', available: 16, total: 16, price: 10 },
+  { id: 4, time: '7:00 PM', available: 16, total: 16, price: 10 },
+  { id: 5, time: '8:00 PM', available: 16, total: 16, price: 10 },
+  { id: 6, time: '9:00 PM', available: 16, total: 16, price: 10 },
+  { id: 7, time: '10:00 PM', available: 12, total: 16, price: 10 },
 ];
+
+const sundayShowdownSlots: TimeSlot[] = [
+    { id: 8, time: '1:00 PM - 4:00 PM', available: 25, total: 25, price: 25 },
+    { id: 9, time: '7:00 PM - 10:00 PM', available: 25, total: 25, price: 25 },
+];
+
+const allInitialSlots = [...dailyScrimsSlots, ...sundayShowdownSlots];
+
 
 // Helper to determine if a slot is in the past.
 // For demonstration, we'll consider slots before the current hour as "past".
 const isPastSlot = (time: string) => {
     const now = new Date();
-    const [hourStr, period] = time.split(/:| /);
+    // Handle time ranges by taking the end time
+    const timeToCompare = time.includes('-') ? time.split('-')[1].trim() : time;
+    const [hourStr, period] = timeToCompare.split(/:| /);
     let hour = parseInt(hourStr);
     if (period === 'PM' && hour !== 12) {
         hour += 12;
@@ -38,7 +48,7 @@ const isPastSlot = (time: string) => {
 
 
 export default function Home() {
-  const [slots, setSlots] = useState<TimeSlot[]>(initialSlots);
+  const [slots, setSlots] = useState<TimeSlot[]>(allInitialSlots);
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
   const [confirmationDetails, setConfirmationDetails] = useState<ConfirmationDetails | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -49,7 +59,7 @@ export default function Home() {
       const parsedBookings: Booking[] = JSON.parse(storedBookings);
       setBookings(parsedBookings);
 
-      const updatedSlots = initialSlots.map(slot => {
+      const updatedSlots = allInitialSlots.map(slot => {
         const bookingsForSlot = parsedBookings.filter(b => b.time === slot.time).length;
         return {
           ...slot,
@@ -145,7 +155,14 @@ export default function Home() {
                  <section className="pt-8 pb-12 md:pb-16 lg:pb-20">
                     <h2 className="text-2xl font-bold tracking-tighter mb-6 font-headline text-center">Daily Scrims</h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                    {slots.map(slot => (
+                    {slots.filter(s => dailyScrimsSlots.some(ds => ds.id === s.id)).map(slot => (
+                        <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} />
+                    ))}
+                    </div>
+
+                    <h2 className="text-2xl font-bold tracking-tighter my-6 font-headline text-center pt-8">Sunday Showdown</h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {slots.filter(s => sundayShowdownSlots.some(ss => ss.id === s.id)).map(slot => (
                         <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} />
                     ))}
                     </div>
