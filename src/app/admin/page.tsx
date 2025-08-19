@@ -1,0 +1,98 @@
+'use client';
+
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Gamepad2, Shield } from 'lucide-react';
+import type { Booking } from '@/lib/types';
+import React from 'react';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+
+export default function AdminPage() {
+  const [bookings, setBookings] = React.useState<Booking[]>([]);
+
+  React.useEffect(() => {
+    const storedBookings = localStorage.getItem('bookings');
+    if (storedBookings) {
+      setBookings(JSON.parse(storedBookings));
+    }
+  }, []);
+
+  return (
+    <div className="flex flex-col min-h-screen">
+      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="container flex h-14 items-center">
+          <div className="mr-4 flex items-center">
+            <Gamepad2 className="h-6 w-6 mr-2 text-primary" />
+            <span className="font-bold font-headline">Battlegrounds Booking</span>
+          </div>
+          <div className="flex flex-1 items-center justify-end space-x-2">
+             <Button variant="ghost" asChild>
+                <Link href="/">Home</Link>
+            </Button>
+            <Button variant="ghost">Login</Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1">
+        <div className="container relative py-12 md:py-16 lg:py-20">
+          <section className="text-center mb-12">
+            <h1 className="text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl lg:text-6xl font-headline flex items-center justify-center gap-4">
+              <Shield size={48} />
+              Admin Dashboard
+            </h1>
+            <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed mt-4">
+              Here are all the customer booking details.
+            </p>
+          </section>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>All Bookings</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>BGMI ID</TableHead>
+                    <TableHead>Phone</TableHead>
+                    <TableHead>Time Slot</TableHead>
+                    <TableHead>Transaction ID</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {bookings.length > 0 ? (
+                    bookings.map((booking, index) => (
+                      <TableRow key={index}>
+                        <TableCell>{booking.name}</TableCell>
+                        <TableCell>{booking.bgmiId}</TableCell>
+                        <TableCell>{booking.phone}</TableCell>
+                        <TableCell>{booking.time}</TableCell>
+                        <TableCell>{booking.transactionId}</TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center">
+                        No bookings yet.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </div>
+      </main>
+    </div>
+  );
+}

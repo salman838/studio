@@ -18,3 +18,11 @@ export type ConfirmationDetails = {
   time: string;
   transactionId: string;
 };
+
+export type Booking = {
+    name: string;
+    bgmiId: string;
+    phone: string;
+    time: string;
+    transactionId: string;
+}

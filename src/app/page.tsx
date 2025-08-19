@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { TimeSlotCard } from '@/components/time-slot-card';
 import { BookingFormDialog } from '@/components/booking-form-dialog';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
-import type { TimeSlot, BookingFormData, ConfirmationDetails } from '@/lib/types';
-import { Gamepad2 } from 'lucide-react';
+import type { TimeSlot, BookingFormData, ConfirmationDetails, Booking } from '@/lib/types';
+import { Gamepad2, Shield } from 'lucide-react';
+import Link from 'next/link';
 
 const initialSlots: TimeSlot[] = [
   { id: 1, time: '7:00 PM', available: 16, total: 16 },
@@ -19,6 +20,25 @@ export default function Home() {
   const [slots, setSlots] = useState<TimeSlot[]>(initialSlots);
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
   const [confirmationDetails, setConfirmationDetails] = useState<ConfirmationDetails | null>(null);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+
+  useEffect(() => {
+    const storedBookings = localStorage.getItem('bookings');
+    if (storedBookings) {
+      const parsedBookings: Booking[] = JSON.parse(storedBookings);
+      setBookings(parsedBookings);
+
+      // Recalculate available slots based on stored bookings
+      const updatedSlots = initialSlots.map(slot => {
+        const bookingsForSlot = parsedBookings.filter(b => b.time === slot.time).length;
+        return {
+          ...slot,
+          available: slot.total - bookingsForSlot,
+        };
+      });
+      setSlots(updatedSlots);
+    }
+  }, []);
 
   const handleBookSlot = (slot: TimeSlot) => {
     if (slot.available > 0) {
@@ -28,6 +48,18 @@ export default function Home() {
 
   const handleBookingSubmit = (formData: BookingFormData) => {
     if (!selectedSlot) return;
+
+    const newBooking: Booking = {
+        name: formData.name,
+        bgmiId: formData.bgmiId,
+        phone: formData.phone,
+        time: selectedSlot.time,
+        transactionId: formData.upiTransactionId,
+    };
+    
+    const updatedBookings = [...bookings, newBooking];
+    setBookings(updatedBookings);
+    localStorage.setItem('bookings', JSON.stringify(updatedBookings));
 
     setSlots(prevSlots =>
       prevSlots.map(slot =>
@@ -55,6 +87,12 @@ export default function Home() {
             <span className="font-bold font-headline">Battlegrounds Booking</span>
           </div>
           <div className="flex flex-1 items-center justify-end space-x-2">
+            <Button variant="ghost" asChild>
+              <Link href="/admin" className="flex items-center gap-2">
+                <Shield size={16} />
+                Admin
+              </Link>
+            </Button>
             <Button variant="ghost">Login</Button>
           </div>
         </div>
