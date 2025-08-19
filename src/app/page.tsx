@@ -323,7 +323,7 @@ export default function Home() {
           <Tabs defaultValue="book" className="w-full">
             <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="book">Book a Slot</TabsTrigger>
-                <TabsTrigger value="ongoing">On-going Matches</TabsTrigger>
+                <TabsTrigger value="ongoing">On-going</TabsTrigger>
                 <TabsTrigger value="history">Match History</TabsTrigger>
             </TabsList>
             <TabsContent value="book">
@@ -439,5 +439,7 @@ export default function Home() {
     </div>
   );
 }
+
+    
 
     
