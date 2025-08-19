@@ -12,10 +12,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { MatchCard } from '@/components/match-card';
 
 const initialSlots: TimeSlot[] = [
-  { id: 1, time: '7:00 PM', available: 16, total: 16 },
-  { id: 2, time: '8:00 PM', available: 16, total: 16 },
-  { id: 3, time: '9:00 PM', available: 16, total: 16 },
-  { id: 4, time: '10:00 PM', available: 12, total: 16 },
+  { id: 1, time: '4:00 PM', available: 16, total: 16 },
+  { id: 2, time: '5:00 PM', available: 16, total: 16 },
+  { id: 3, time: '6:00 PM', available: 16, total: 16 },
+  { id: 4, time: '7:00 PM', available: 16, total: 16 },
+  { id: 5, time: '8:00 PM', available: 16, total: 16 },
+  { id: 6, time: '9:00 PM', available: 16, total: 16 },
+  { id: 7, time: '10:00 PM', available: 12, total: 16 },
 ];
 
 // Helper to determine if a slot is in the past.
@@ -71,7 +74,7 @@ export default function Home() {
         bgmiId: formData.bgmiId,
         phone: formData.phone,
         time: selectedSlot.time,
-        transactionId: formData.upiTransactionId,
+        transactionId: formData.paymentScreenshot?.name || 'screenshot',
     };
     
     const updatedBookings = [...bookings, newBooking];
@@ -89,7 +92,7 @@ export default function Home() {
     setConfirmationDetails({
         name: formData.name,
         time: selectedSlot.time,
-        transactionId: formData.upiTransactionId,
+        transactionId: formData.paymentScreenshot?.name || 'screenshot provided',
     });
 
     setSelectedSlot(null);
@@ -140,6 +143,7 @@ export default function Home() {
             </TabsList>
             <TabsContent value="book">
                  <section className="pt-8 pb-12 md:pb-16 lg:pb-20">
+                    <h2 className="text-2xl font-bold tracking-tighter mb-6 font-headline text-center">Daily Scrims</h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     {slots.map(slot => (
                         <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} />

@@ -25,15 +25,26 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { TimeSlot, BookingFormData } from '@/lib/types';
 import { Label } from './ui/label';
-import { Gamepad2, Phone, User, Copy, Receipt } from 'lucide-react';
+import { Gamepad2, Phone, User, Copy, Receipt, Upload } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from './ui/separator';
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+
 
 const FormSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
   bgmiId: z.string().min(5, { message: 'BGMI ID must be at least 5 characters.' }),
   phone: z.string().regex(/^\d{10}$/, { message: 'Please enter a valid 10-digit phone number.' }),
-  upiTransactionId: z.string().min(12, { message: 'Transaction ID must be at least 12 characters.' }).max(35, { message: 'Transaction ID must be at most 35 characters.' }),
+  paymentScreenshot: z
+    .any()
+    .refine((files) => files?.length == 1, "Payment screenshot is required.")
+    .refine((files) => files?.[0]?.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
+    .refine(
+      (files) => ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
+      ".jpg, .jpeg, .png and .webp files are accepted."
+    ),
   terms: z.boolean().refine(val => val === true, { message: 'You must accept the terms and conditions.' }),
 });
 
@@ -47,6 +58,7 @@ interface BookingFormDialogProps {
 export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: BookingFormDialogProps) {
   const { toast } = useToast();
   const upiId = '9665996499@ybl';
+  const fileRef = React.useRef<HTMLInputElement>(null);
 
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
@@ -54,13 +66,13 @@ export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: Book
       name: '',
       bgmiId: '',
       phone: '',
-      upiTransactionId: '',
+      paymentScreenshot: undefined,
       terms: false,
     },
   });
 
   const handleFormSubmit = (data: z.infer<typeof FormSchema>) => {
-    onSubmit(data);
+    onSubmit({ ...data, paymentScreenshot: data.paymentScreenshot[0]});
     form.reset();
   };
 
@@ -94,7 +106,7 @@ export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: Book
             <div className="rounded-lg border bg-card text-card-foreground shadow-sm p-4 space-y-3">
                 <h3 className="font-semibold">Payment Details</h3>
                 <p className="text-sm text-muted-foreground">
-                    Scan the QR code or use the UPI ID to pay ₹25. After payment, enter the transaction ID below.
+                    Scan the QR code or use the UPI ID to pay ₹10. After payment, upload the screenshot below.
                 </p>
                 <div className="flex items-center space-x-2">
                     <p className="text-sm font-mono p-2 bg-muted rounded-md flex-grow">{upiId}</p>
@@ -158,16 +170,13 @@ export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: Book
                 />
                  <FormField
                   control={form.control}
-                  name="upiTransactionId"
+                  name="paymentScreenshot"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>UPI Transaction ID</FormLabel>
-                      <div className="relative">
-                        <Receipt className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <FormLabel>Payment Screenshot</FormLabel>
                         <FormControl>
-                          <Input placeholder="Enter your 12-digit transaction ID" {...field} className="pl-9" />
+                          <Input type="file" accept="image/*" {...form.register('paymentScreenshot')} />
                         </FormControl>
-                      </div>
                       <FormMessage />
                     </FormItem>
                   )}

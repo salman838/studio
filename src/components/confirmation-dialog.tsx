@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import type { ConfirmationDetails } from '@/lib/types';
-import { CheckCircle2, Phone } from 'lucide-react';
+import { CheckCircle2, Phone, FileCheck } from 'lucide-react';
 import { Separator } from './ui/separator';
 
 interface ConfirmationDialogProps {
@@ -41,8 +41,11 @@ export function ConfirmationDialog({ isOpen, onOpenChange, details }: Confirmati
 
             <div className="space-y-4">
                 <div className="flex flex-col items-center gap-1">
-                    <span className="text-sm text-muted-foreground">Transaction ID:</span>
-                    <Badge variant="secondary" className="text-base font-mono px-4 py-1">{details.transactionId}</Badge>
+                    <span className="text-sm text-muted-foreground">Payment Verification:</span>
+                    <Badge variant="secondary" className="text-sm font-mono px-3 py-1">
+                        <FileCheck className="h-4 w-4 mr-2"/>
+                        Screenshot Uploaded
+                    </Badge>
                 </div>
 
                 <div className="text-center text-sm text-muted-foreground p-3 bg-muted rounded-lg">
