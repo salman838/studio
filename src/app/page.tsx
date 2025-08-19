@@ -13,6 +13,8 @@ import { MatchCard } from '@/components/match-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Info, Trophy } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
+import { isSameDay, isSameWeek, startOfDay } from 'date-fns';
+
 
 const dailyScrimsSlots: TimeSlot[] = [
   { id: 1, time: '4:00 PM', available: 16, total: 16, price: 10 },
@@ -42,8 +44,7 @@ const isPastMatch = (booking: Booking) => {
     const matchDate = new Date(booking.date);
     
     if (booking.time === 'Tournament Registration') {
-        // Tournaments might have specific end dates not captured here. 
-        // For now, let's assume they are never "past" in this basic logic.
+        // Tournaments are ongoing and don't have a specific end time in this logic
         return false;
     }
     
@@ -58,7 +59,7 @@ const isPastMatch = (booking: Booking) => {
         hour = 0;
     }
 
-    matchDate.setHours(hour);
+    matchDate.setHours(hour, 0, 0, 0);
 
     return matchDate < now;
 }
@@ -72,8 +73,7 @@ export default function Home() {
   const [isSunday, setIsSunday] = useState(false);
 
   useEffect(() => {
-    // This will only run on the client, preventing hydration mismatches.
-    const today = new Date();
+    const today = startOfDay(new Date());
     setIsSunday(today.getDay() === 0);
 
     const storedBookings = localStorage.getItem('bookings');
@@ -84,17 +84,25 @@ export default function Home() {
       const updatedSlots = allInitialSlots.map(slot => {
         if (slot.isUnlimited) return slot;
 
-        const bookingsForSlotToday = parsedBookings.filter(b => {
-            const bookingDate = new Date(b.date);
-            return b.time === slot.time && 
-                   bookingDate.getDate() === today.getDate() &&
-                   bookingDate.getMonth() === today.getMonth() &&
-                   bookingDate.getFullYear() === today.getFullYear();
+        const isSundayShowdown = sundayShowdownSlots.some(ss => ss.id === slot.id);
+
+        const bookingsForSlot = parsedBookings.filter(b => {
+          const bookingDate = startOfDay(new Date(b.date));
+          
+          if (b.time !== slot.time) return false;
+          
+          if (isSundayShowdown) {
+             // Sunday showdown slots refresh weekly.
+            return isSameWeek(today, bookingDate, { weekStartsOn: 0 });
+          } else {
+            // Daily scrims refresh daily.
+            return isSameDay(today, bookingDate);
+          }
         }).length;
-        
+
         return {
           ...slot,
-          available: slot.total - bookingsForSlotToday,
+          available: slot.total - bookingsForSlot,
         };
       });
       setSlots(updatedSlots);
