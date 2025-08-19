@@ -229,8 +229,10 @@ export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: Book
                                 const today = new Date();
                                 today.setHours(0,0,0,0);
                                 if (isSundaySlot) {
+                                    // Disable all dates that are not a Sunday or are in the past.
                                     return date.getDay() !== 0 || date < today;
                                 }
+                                // For other slots, just disable past dates.
                                 return date < today;
                             }}
                             initialFocus
