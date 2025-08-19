@@ -324,7 +324,7 @@ export default function Home() {
             <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="book">Book a Slot</TabsTrigger>
                 <TabsTrigger value="ongoing">On-going</TabsTrigger>
-                <TabsTrigger value="history">Match History</TabsTrigger>
+                <TabsTrigger value="history">History</TabsTrigger>
             </TabsList>
             <TabsContent value="book">
                  <section className="pt-8 pb-12 md:pb-16 lg:pb-20 space-y-12">
