@@ -66,8 +66,6 @@ const BookingTable = ({ bookings, isChatEnabled = false }: { bookings: Booking[]
       <TableHeader>
         <TableRow>
           <TableHead>Team Name</TableHead>
-          <TableHead>Name</TableHead>
-          <TableHead>BGMI ID</TableHead>
           <TableHead>Phone</TableHead>
           <TableHead>Time Slot</TableHead>
           <TableHead>Transaction ID</TableHead>
@@ -83,8 +81,6 @@ const BookingTable = ({ bookings, isChatEnabled = false }: { bookings: Booking[]
           return (
             <TableRow key={booking.id}>
               <TableCell>{booking.teamName}</TableCell>
-              <TableCell>{booking.name}</TableCell>
-              <TableCell>{booking.bgmiId}</TableCell>
               <TableCell>{booking.phone}</TableCell>
               <TableCell>{booking.time}</TableCell>
               <TableCell>{booking.transactionId}</TableCell>

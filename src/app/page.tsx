@@ -230,8 +230,8 @@ export default function Home() {
     const newBooking: Booking = {
         id: crypto.randomUUID(), 
         userId: currentUser.id,
-        name: formData.name,
-        bgmiId: formData.bgmiId,
+        name: currentUser.name,
+        bgmiId: currentUser.bgmiId,
         phone: formData.phone,
         teamName: formData.teamName,
         date: formData.date.toISOString(),
@@ -261,7 +261,7 @@ export default function Home() {
     }
     
     setConfirmationDetails({
-        name: formData.name,
+        name: currentUser.name,
         time: selectedSlot.time,
         date: formData.date,
         transactionId: newBooking.transactionId,
@@ -443,3 +443,4 @@ export default function Home() {
     
 
     
+

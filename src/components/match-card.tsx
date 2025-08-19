@@ -3,7 +3,7 @@
 import type { Booking, UserProfile } from '@/lib/types';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
-import { Clock, Gamepad2, Hash, User, Users, Calendar, MessageSquare, KeyRound } from 'lucide-react';
+import { Clock, Hash, Users, Calendar, MessageSquare, KeyRound, Phone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format, isValid } from 'date-fns';
 import { Button } from './ui/button';
@@ -80,20 +80,13 @@ export function MatchCard({ booking, isHistory = false, isDailyScrim = false, is
                     </div>
                 </div>
                  <div className="flex items-center gap-2">
-                    <User className="h-4 w-4 text-muted-foreground" />
+                    <Phone className="h-4 w-4 text-muted-foreground" />
                     <div>
-                        <p className="text-muted-foreground text-xs">Name</p>
-                        <p className="font-medium">{booking.name}</p>
+                        <p className="text-muted-foreground text-xs">Phone</p>
+                        <p className="font-medium">{booking.phone}</p>
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Gamepad2 className="h-4 w-4 text-muted-foreground" />
-                     <div>
-                        <p className="text-muted-foreground text-xs">BGMI ID</p>
-                        <p className="font-medium">{booking.bgmiId}</p>
-                    </div>
-                </div>
-                 <div className="flex items-center gap-2">
                     <Hash className="h-4 w-4 text-muted-foreground" />
                     <div>
                         <p className="text-muted-foreground text-xs">Transaction ID</p>

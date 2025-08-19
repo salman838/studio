@@ -9,8 +9,6 @@ export type TimeSlot = {
 };
 
 export type BookingFormData = {
-  name: string;
-  bgmiId: string;
   phone: string;
   teamName: string;
   date: Date;

@@ -25,7 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { TimeSlot, BookingFormData, UserProfile } from '@/lib/types';
 import { Label } from './ui/label';
-import { Gamepad2, Phone, User, Copy, Receipt, Upload, Users, CalendarIcon } from 'lucide-react';
+import { Phone, Copy, Upload, Users, CalendarIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from './ui/separator';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
@@ -37,8 +37,6 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
 const createFormSchema = (isPaid: boolean) => z.object({
-  name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
-  bgmiId: z.string().min(5, { message: 'BGMI ID must be at least 5 characters.' }),
   phone: z.string().regex(/^\d{10}$/, { message: 'Please enter a valid 10-digit phone number.' }),
   teamName: z.string().min(2, { message: 'Team name must be at least 2 characters.' }),
   date: z.date({
@@ -74,8 +72,6 @@ export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: Book
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
     defaultValues: {
-      name: '',
-      bgmiId: '',
       phone: '',
       teamName: '',
       date: undefined,
@@ -91,8 +87,6 @@ export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: Book
         const parsedUser: UserProfile = JSON.parse(user);
         setCurrentUser(parsedUser);
         form.reset({
-          name: parsedUser.name || '',
-          bgmiId: parsedUser.bgmiId || '',
           phone: parsedUser.phone || '',
           teamName: parsedUser.teamName || '',
           date: undefined,
@@ -163,38 +157,6 @@ export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: Book
                         <Users className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <FormControl>
                         <Input placeholder="Your Team Name" {...field} className="pl-9" />
-                        </FormControl>
-                    </div>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-                <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Full Name</FormLabel>
-                    <div className="relative">
-                        <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <FormControl>
-                        <Input placeholder="John Doe" {...field} className="pl-9" />
-                        </FormControl>
-                    </div>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-                <FormField
-                control={form.control}
-                name="bgmiId"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>BGMI ID</FormLabel>
-                    <div className="relative">
-                        <Gamepad2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <FormControl>
-                        <Input placeholder="YourBGMI_ID" {...field} className="pl-9" />
                         </FormControl>
                     </div>
                     <FormMessage />
