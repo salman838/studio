@@ -196,6 +196,21 @@ export default function Home() {
                  <section className="pt-8 pb-12 md:pb-16 lg:pb-20">
                    <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
                       <AccordionItem value="item-1">
+                        <AccordionTrigger className="text-2xl font-bold tracking-tighter font-headline text-center justify-center">
+                           <Trophy className="inline-block h-8 w-8 mr-2 text-yellow-400" />
+                           Tournament
+                        </AccordionTrigger>
+                        <AccordionContent className="pt-6">
+                           <div className="flex justify-center">
+                               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                                  {slots.filter(s => tournamentSlots.some(ts => ts.id === s.id)).map(slot => (
+                                      <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} />
+                                  ))}
+                              </div>
+                          </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                      <AccordionItem value="item-2">
                         <AccordionTrigger className="text-2xl font-bold tracking-tighter font-headline text-center justify-center">Daily Scrims</AccordionTrigger>
                         <AccordionContent className="pt-6">
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -205,7 +220,7 @@ export default function Home() {
                           </div>
                         </AccordionContent>
                       </AccordionItem>
-                      <AccordionItem value="item-2">
+                      <AccordionItem value="item-3">
                         <AccordionTrigger className="text-2xl font-bold tracking-tighter font-headline text-center justify-center">Sunday Showdown</AccordionTrigger>
                         <AccordionContent className="pt-6">
                           {isSunday && (
@@ -221,21 +236,6 @@ export default function Home() {
                           {slots.filter(s => sundayShowdownSlots.some(ss => ss.id === s.id)).map(slot => (
                               <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} isBookable={!isSunday} />
                           ))}
-                          </div>
-                        </AccordionContent>
-                      </AccordionItem>
-                      <AccordionItem value="item-3">
-                        <AccordionTrigger className="text-2xl font-bold tracking-tighter font-headline text-center justify-center">
-                           <Trophy className="inline-block h-8 w-8 mr-2 text-yellow-400" />
-                           Tournament
-                        </AccordionTrigger>
-                        <AccordionContent className="pt-6">
-                           <div className="flex justify-center">
-                               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                                  {slots.filter(s => tournamentSlots.some(ts => ts.id === s.id)).map(slot => (
-                                      <TimeSlotCard key={slot.id} slot={slot} onBook={() => handleBookSlot(slot)} />
-                                  ))}
-                              </div>
                           </div>
                         </AccordionContent>
                       </AccordionItem>
