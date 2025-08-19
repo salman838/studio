@@ -14,33 +14,40 @@ import type { Booking } from '@/lib/types';
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { format } from 'date-fns';
+import { format, isValid } from 'date-fns';
 import { useRouter } from 'next/navigation';
 
 export default function AdminPage() {
   const [bookings, setBookings] = React.useState<Booking[]>([]);
   const router = useRouter();
+  const [isAuthenticated, setIsAuthenticated] = React.useState(false);
 
   React.useEffect(() => {
-    const isAuthenticated = localStorage.getItem('isAdminAuthenticated');
-    if (isAuthenticated !== 'true') {
+    const authStatus = localStorage.getItem('isAdminAuthenticated');
+    if (authStatus !== 'true') {
       router.replace('/admin/login');
+    } else {
+        setIsAuthenticated(true);
     }
   }, [router]);
 
   React.useEffect(() => {
-    // This effect should only run if the user is authenticated.
-    const isAuthenticated = localStorage.getItem('isAdminAuthenticated');
-    if (isAuthenticated === 'true') {
+    if (isAuthenticated) {
         const storedBookings = localStorage.getItem('bookings');
         if (storedBookings) {
-          setBookings(JSON.parse(storedBookings));
+          try {
+            const parsedBookings = JSON.parse(storedBookings);
+            if (Array.isArray(parsedBookings)) {
+                setBookings(parsedBookings);
+            }
+          } catch (e) {
+            console.error("Failed to parse bookings from localStorage", e);
+          }
         }
     }
-  }, []);
+  }, [isAuthenticated]);
 
-  // Don't render anything if not authenticated, as we're redirecting.
-  if (localStorage.getItem('isAdminAuthenticated') !== 'true') {
+  if (!isAuthenticated) {
     return null;
   }
 
@@ -92,17 +99,19 @@ export default function AdminPage() {
                 </TableHeader>
                 <TableBody>
                   {bookings.length > 0 ? (
-                    bookings.map((booking, index) => (
+                    bookings.map((booking, index) => {
+                      const bookingDate = new Date(booking.date);
+                      return (
                       <TableRow key={index}>
                         <TableCell>{booking.teamName}</TableCell>
                         <TableCell>{booking.name}</TableCell>
                         <TableCell>{booking.bgmiId}</TableCell>
                         <TableCell>{booking.phone}</TableCell>
-                        <TableCell>{format(new Date(booking.date), 'PPP')}</TableCell>
+                        <TableCell>{isValid(bookingDate) ? format(bookingDate, 'PPP') : 'Invalid Date'}</TableCell>
                         <TableCell>{booking.time}</TableCell>
                         <TableCell>{booking.transactionId}</TableCell>
                       </TableRow>
-                    ))
+                    )})
                   ) : (
                     <TableRow>
                       <TableCell colSpan={7} className="text-center">
