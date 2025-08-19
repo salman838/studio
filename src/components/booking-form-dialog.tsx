@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-
+import React from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -25,13 +25,15 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { TimeSlot, BookingFormData } from '@/lib/types';
 import { Label } from './ui/label';
-import { Gamepad2, Phone, User } from 'lucide-react';
-import React from 'react';
+import { Gamepad2, Phone, User, Copy, Receipt } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { Separator } from './ui/separator';
 
 const FormSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
   bgmiId: z.string().min(5, { message: 'BGMI ID must be at least 5 characters.' }),
   phone: z.string().regex(/^\d{10}$/, { message: 'Please enter a valid 10-digit phone number.' }),
+  upiTransactionId: z.string().min(12, { message: 'Transaction ID must be at least 12 characters.' }).max(35, { message: 'Transaction ID must be at most 35 characters.' }),
   terms: z.boolean().refine(val => val === true, { message: 'You must accept the terms and conditions.' }),
 });
 
@@ -43,12 +45,16 @@ interface BookingFormDialogProps {
 }
 
 export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: BookingFormDialogProps) {
+  const { toast } = useToast();
+  const upiId = '9665996499@ybl';
+
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
     defaultValues: {
       name: '',
       bgmiId: '',
       phone: '',
+      upiTransactionId: '',
       terms: false,
     },
   });
@@ -56,6 +62,14 @@ export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: Book
   const handleFormSubmit = (data: z.infer<typeof FormSchema>) => {
     onSubmit(data);
     form.reset();
+  };
+
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(upiId);
+    toast({
+      title: "Copied to clipboard!",
+      description: "UPI ID has been copied to your clipboard.",
+    });
   };
   
   React.useEffect(() => {
@@ -68,90 +82,124 @@ export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: Book
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-headline">Book Slot for {slot.time}</DialogTitle>
           <DialogDescription>
-            Enter your details to confirm your booking. The entry fee is ₹25 per match.
+            Complete the payment and enter your details to confirm your booking.
           </DialogDescription>
         </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Full Name</FormLabel>
-                  <div className="relative">
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <FormControl>
-                      <Input placeholder="John Doe" {...field} className="pl-9" />
-                    </FormControl>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="bgmiId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>BGMI ID</FormLabel>
-                  <div className="relative">
-                    <Gamepad2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <FormControl>
-                      <Input placeholder="YourBGMI_ID" {...field} className="pl-9" />
-                    </FormControl>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="phone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Phone Number</FormLabel>
-                   <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <FormControl>
-                      <Input type="tel" placeholder="9876543210" {...field} className="pl-9" />
-                    </FormControl>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="terms"
-              render={({ field }) => (
-                <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4 shadow-sm">
-                   <FormControl>
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                  <div className="space-y-1 leading-none">
-                    <Label htmlFor="terms" className="cursor-pointer">
-                      I agree to the terms and conditions.
-                    </Label>
+        
+        <div className="space-y-4">
+            <div className="rounded-lg border bg-card text-card-foreground shadow-sm p-4 space-y-3">
+                <h3 className="font-semibold">Payment Details</h3>
+                <p className="text-sm text-muted-foreground">
+                    Scan the QR code or use the UPI ID to pay ₹25. After payment, enter the transaction ID below.
+                </p>
+                <div className="flex items-center space-x-2">
+                    <p className="text-sm font-mono p-2 bg-muted rounded-md flex-grow">{upiId}</p>
+                    <Button variant="outline" size="icon" onClick={copyToClipboard}>
+                        <Copy className="h-4 w-4" />
+                    </Button>
+                </div>
+            </div>
+
+            <Separator />
+
+            <Form {...form}>
+            <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4">
+                <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Full Name</FormLabel>
+                    <div className="relative">
+                        <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <FormControl>
+                        <Input placeholder="John Doe" {...field} className="pl-9" />
+                        </FormControl>
+                    </div>
                     <FormMessage />
-                  </div>
-                </FormItem>
-              )}
-            />
-            <DialogFooter>
-              <Button type="submit" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" disabled={form.formState.isSubmitting}>
-                Pay ₹25 & Confirm
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
+                    </FormItem>
+                )}
+                />
+                <FormField
+                control={form.control}
+                name="bgmiId"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>BGMI ID</FormLabel>
+                    <div className="relative">
+                        <Gamepad2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <FormControl>
+                        <Input placeholder="YourBGMI_ID" {...field} className="pl-9" />
+                        </FormControl>
+                    </div>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+                <FormField
+                control={form.control}
+                name="phone"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Phone Number</FormLabel>
+                    <div className="relative">
+                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <FormControl>
+                        <Input type="tel" placeholder="9876543210" {...field} className="pl-9" />
+                        </FormControl>
+                    </div>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+                 <FormField
+                  control={form.control}
+                  name="upiTransactionId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>UPI Transaction ID</FormLabel>
+                      <div className="relative">
+                        <Receipt className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <FormControl>
+                          <Input placeholder="Enter your 12-digit transaction ID" {...field} className="pl-9" />
+                        </FormControl>
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                control={form.control}
+                name="terms"
+                render={({ field }) => (
+                    <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4 shadow-sm">
+                    <FormControl>
+                        <Checkbox
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        />
+                    </FormControl>
+                    <div className="space-y-1 leading-none">
+                        <Label htmlFor="terms" className="cursor-pointer">
+                        I agree to the terms and conditions.
+                        </Label>
+                        <FormMessage />
+                    </div>
+                    </FormItem>
+                )}
+                />
+                <DialogFooter>
+                <Button type="submit" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" disabled={form.formState.isSubmitting}>
+                    Confirm Booking
+                </Button>
+                </DialogFooter>
+            </form>
+            </Form>
+        </div>
       </DialogContent>
     </Dialog>
   );

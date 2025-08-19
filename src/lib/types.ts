@@ -9,6 +9,7 @@ export type BookingFormData = {
   name: string;
   bgmiId: string;
   phone: string;
+  upiTransactionId: string;
   terms: boolean;
 };
 

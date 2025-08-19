@@ -37,11 +37,10 @@ export default function Home() {
       )
     );
     
-    const transactionId = `TXN${Date.now()}${Math.floor(Math.random() * 1000)}`;
     setConfirmationDetails({
         name: formData.name,
         time: selectedSlot.time,
-        transactionId,
+        transactionId: formData.upiTransactionId,
     });
 
     setSelectedSlot(null);

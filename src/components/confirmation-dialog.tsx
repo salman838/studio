@@ -10,7 +10,8 @@ import {
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import type { ConfirmationDetails } from '@/lib/types';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Phone } from 'lucide-react';
+import { Separator } from './ui/separator';
 
 interface ConfirmationDialogProps {
   isOpen: boolean;
@@ -28,15 +29,30 @@ export function ConfirmationDialog({ isOpen, onOpenChange, details }: Confirmati
           <CheckCircle2 className="h-16 w-16 text-green-500 mb-4" />
           <DialogTitle className="text-2xl font-headline">Booking Confirmed!</DialogTitle>
         </DialogHeader>
-        <div className="py-4 text-center space-y-4">
-          <p className="text-muted-foreground">
-            Thank you, <span className="font-semibold text-foreground">{details.name}</span>! Your slot for the{' '}
-            <span className="font-semibold text-foreground">{details.time}</span> match is confirmed.
-          </p>
-          <div className="flex flex-col items-center gap-2">
-            <span className="text-sm text-muted-foreground">Your Transaction ID:</span>
-            <Badge variant="secondary" className="text-base font-mono px-4 py-1">{details.transactionId}</Badge>
-          </div>
+        <div className="py-4 space-y-6">
+            <div className="text-center">
+                <p className="text-muted-foreground">
+                    Thank you, <span className="font-semibold text-foreground">{details.name}</span>! Your slot for the{' '}
+                    <span className="font-semibold text-foreground">{details.time}</span> match is confirmed.
+                </p>
+            </div>
+            
+            <Separator />
+
+            <div className="space-y-4">
+                <div className="flex flex-col items-center gap-1">
+                    <span className="text-sm text-muted-foreground">Transaction ID:</span>
+                    <Badge variant="secondary" className="text-base font-mono px-4 py-1">{details.transactionId}</Badge>
+                </div>
+
+                <div className="text-center text-sm text-muted-foreground p-3 bg-muted rounded-lg">
+                    <p>For any questions or support, please contact us.</p>
+                    <div className="flex items-center justify-center gap-2 mt-2 font-semibold text-foreground">
+                        <Phone className="h-4 w-4" />
+                        <span>9665996499</span>
+                    </div>
+                </div>
+            </div>
         </div>
         <DialogFooter className="sm:justify-center">
           <Button type="button" onClick={() => onOpenChange(false)} className="w-full sm:w-auto">
