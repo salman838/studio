@@ -1,6 +1,6 @@
 'use client';
 
-import type { Booking } from '@/lib/types';
+import type { Booking, UserProfile } from '@/lib/types';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
 import { Clock, Gamepad2, Hash, User, Users, Calendar, MessageSquare } from 'lucide-react';
@@ -9,6 +9,8 @@ import { format, isValid } from 'date-fns';
 import { Button } from './ui/button';
 import Link from 'next/link';
 import React from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 
 interface MatchCardProps {
@@ -19,14 +21,31 @@ interface MatchCardProps {
 
 export function MatchCard({ booking, isHistory = false, isDailyScrim = false }: MatchCardProps) {
     const bookingDate = new Date(booking.date);
-    const [isUserBooking, setIsUserBooking] = React.useState(false);
+    const [currentUser, setCurrentUser] = React.useState<UserProfile | null>(null);
+    const { toast } = useToast();
+    const router = useRouter();
+
 
     React.useEffect(() => {
-        const myBookingIds = JSON.parse(localStorage.getItem('myBookingIds') || '[]');
-        setIsUserBooking(myBookingIds.includes(booking.id));
+         const user = localStorage.getItem('currentUser');
+        if (user) {
+            setCurrentUser(JSON.parse(user));
+        }
     }, [booking.id]);
 
-    const canJoinChat = isUserBooking && isDailyScrim && !isHistory;
+    const handleJoinChat = (e: React.MouseEvent) => {
+        if (!currentUser) {
+            e.preventDefault();
+            toast({
+                title: "Login Required",
+                description: "You must be logged in to join the chat.",
+                variant: "destructive"
+            });
+            router.push('/login');
+        }
+    }
+
+    const canJoinChat = booking.userId === currentUser?.id && isDailyScrim && !isHistory;
     const chatRoomId = encodeURIComponent(`${format(bookingDate, 'yyyy-MM-dd')}-${booking.time}`);
 
     return (
@@ -84,7 +103,7 @@ export function MatchCard({ booking, isHistory = false, isDailyScrim = false }: 
             {canJoinChat && (
                  <CardFooter>
                     <Button asChild className="w-full sm:w-auto">
-                        <Link href={`/chat/${chatRoomId}?bookingId=${booking.id}`}>
+                        <Link href={`/chat/${chatRoomId}?bookingId=${booking.id}`} onClick={handleJoinChat}>
                             <MessageSquare className="mr-2 h-4 w-4" />
                             Join Chat
                         </Link>

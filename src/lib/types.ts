@@ -27,6 +27,7 @@ export type ConfirmationDetails = {
 
 export type Booking = {
     id: string; // Unique ID for each booking
+    userId: string; // ID of the user who made the booking
     name: string;
     bgmiId: string;
     phone: string;
@@ -39,8 +40,19 @@ export type Booking = {
 export type ChatMessage = {
   id: string; // Unique message ID
   bookingId: string; // Links message to a booking
+  userId: string; // ID of the user who sent the message
   author: string; // Author's team name
   message: string;
   timestamp: string; // ISO string
   isSelf: boolean; // Indicates if the message was sent by the current user
 };
+
+export type UserProfile = {
+    id: string;
+    email: string;
+    password?: string; // Should not be stored in currentUser
+    name: string;
+    bgmiId: string;
+    phone: string;
+    teamName: string;
+}

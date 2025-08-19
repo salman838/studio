@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import { TimeSlotCard } from '@/components/time-slot-card';
 import { BookingFormDialog } from '@/components/booking-form-dialog';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
-import type { TimeSlot, BookingFormData, ConfirmationDetails, Booking } from '@/lib/types';
-import { Gamepad2, Shield } from 'lucide-react';
+import type { TimeSlot, BookingFormData, ConfirmationDetails, Booking, UserProfile } from '@/lib/types';
+import { Gamepad2, Shield, User } from 'lucide-react';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { MatchCard } from '@/components/match-card';
@@ -14,6 +14,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Info, Trophy } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { isSameDay, isSameWeek, startOfDay } from 'date-fns';
+import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
 
 
 const dailyScrimsSlots: TimeSlot[] = [
@@ -73,10 +75,18 @@ export default function Home() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [isSunday, setIsSunday] = useState(false);
   const [myBookingIds, setMyBookingIds] = useState<string[]>([]);
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
+  const router = useRouter();
+  const { toast } = useToast();
 
   useEffect(() => {
     const today = startOfDay(new Date());
     setIsSunday(today.getDay() === 0);
+
+    const user = localStorage.getItem('currentUser');
+    if (user) {
+        setCurrentUser(JSON.parse(user));
+    }
 
     const storedMyBookingIds = localStorage.getItem('myBookingIds');
     if (storedMyBookingIds) {
@@ -117,16 +127,26 @@ export default function Home() {
   }, []);
 
   const handleBookSlot = (slot: TimeSlot) => {
+    if (!currentUser) {
+        toast({
+            title: 'Login Required',
+            description: 'You need to be logged in to book a slot.',
+            variant: 'destructive',
+        });
+        router.push('/login');
+        return;
+    }
     if (slot.available > 0 || slot.isUnlimited) {
       setSelectedSlot(slot);
     }
   };
 
   const handleBookingSubmit = (formData: BookingFormData) => {
-    if (!selectedSlot) return;
+    if (!selectedSlot || !currentUser) return;
 
     const newBooking: Booking = {
         id: crypto.randomUUID(), // Assign a unique ID to the booking
+        userId: currentUser.id,
         name: formData.name,
         bgmiId: formData.bgmiId,
         phone: formData.phone,
@@ -167,7 +187,7 @@ export default function Home() {
     setSelectedSlot(null);
   };
   
-  const userBookings = bookings.filter(b => myBookingIds.includes(b.id));
+  const userBookings = bookings.filter(b => b.userId === currentUser?.id);
   const onGoingMatches = userBookings.filter(b => !isPastMatch(b));
   const pastMatches = userBookings.filter(b => isPastMatch(b));
 
@@ -187,9 +207,18 @@ export default function Home() {
                 Admin
               </Link>
             </Button>
-            <Button variant="ghost" asChild>
-                <Link href="/login">Login</Link>
-            </Button>
+            {currentUser ? (
+                 <Button variant="ghost" asChild>
+                    <Link href="/profile" className="flex items-center gap-2">
+                        <User size={16}/>
+                        Profile
+                    </Link>
+                </Button>
+            ) : (
+                <Button variant="ghost" asChild>
+                    <Link href="/login">Login</Link>
+                </Button>
+            )}
           </div>
         </div>
       </header>

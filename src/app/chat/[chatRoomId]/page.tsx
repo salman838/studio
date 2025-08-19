@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import type { ChatMessage, Booking } from '@/lib/types';
+import type { ChatMessage, Booking, UserProfile } from '@/lib/types';
 import { ArrowLeft, Send } from 'lucide-react';
 import Link from 'next/link';
 import { format } from 'date-fns';
@@ -25,11 +25,19 @@ export default function ChatRoomPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [booking, setBooking] = useState<Booking | null>(null);
-  const [myBookingIds, setMyBookingIds] = useState<string[]>([]);
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const user = localStorage.getItem('currentUser');
+    if (!user) {
+        router.replace('/login');
+        return;
+    }
+    const parsedUser: UserProfile = JSON.parse(user);
+    setCurrentUser(parsedUser);
+
     if (!bookingId || !chatRoomId) {
       router.replace('/');
       return;
@@ -38,10 +46,7 @@ export default function ChatRoomPage() {
     const allBookings: Booking[] = JSON.parse(localStorage.getItem('bookings') || '[]');
     const userBooking = allBookings.find(b => b.id === bookingId);
     
-    const storedMyBookingIds = JSON.parse(localStorage.getItem('myBookingIds') || '[]');
-    setMyBookingIds(storedMyBookingIds);
-
-    if (!userBooking || !storedMyBookingIds.includes(bookingId) || isPastMatch(userBooking)) {
+    if (!userBooking || userBooking.userId !== parsedUser.id || isPastMatch(userBooking)) {
       router.replace('/');
       return;
     }
@@ -52,7 +57,7 @@ export default function ChatRoomPage() {
     const allMessages: ChatMessage[] = JSON.parse(localStorage.getItem(`chat_${chatRoomId}`) || '[]');
     setMessages(allMessages.map(msg => ({
         ...msg,
-        isSelf: storedMyBookingIds.includes(msg.bookingId)
+        isSelf: msg.userId === parsedUser.id,
     })));
 
     // Listen for storage changes from other tabs
@@ -61,7 +66,7 @@ export default function ChatRoomPage() {
         const updatedMessages: ChatMessage[] = JSON.parse(event.newValue);
         setMessages(updatedMessages.map(msg => ({
             ...msg,
-            isSelf: storedMyBookingIds.includes(msg.bookingId)
+            isSelf: msg.userId === parsedUser.id,
         })));
       }
     };
@@ -82,11 +87,12 @@ export default function ChatRoomPage() {
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (newMessage.trim() === '' || !booking) return;
+    if (newMessage.trim() === '' || !booking || !currentUser) return;
 
     const message: ChatMessage = {
       id: crypto.randomUUID(),
       bookingId: booking.id,
+      userId: currentUser.id,
       author: booking.teamName,
       message: newMessage,
       timestamp: new Date().toISOString(),
@@ -179,5 +185,3 @@ export default function ChatRoomPage() {
     </div>
   );
 }
-
-    

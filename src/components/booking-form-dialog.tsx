@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -23,7 +23,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import type { TimeSlot, BookingFormData } from '@/lib/types';
+import type { TimeSlot, BookingFormData, UserProfile } from '@/lib/types';
 import { Label } from './ui/label';
 import { Gamepad2, Phone, User, Copy, Receipt, Upload, Users, CalendarIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -66,6 +66,7 @@ interface BookingFormDialogProps {
 export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: BookingFormDialogProps) {
   const { toast } = useToast();
   const upiId = '9665996499@ybl';
+  const [currentUser, setCurrentUser] = React.useState<UserProfile | null>(null);
   
   const isPaid = slot ? slot.price > 0 : false;
   const FormSchema = createFormSchema(isPaid);
@@ -83,6 +84,26 @@ export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: Book
     },
   });
 
+  useEffect(() => {
+    if (isOpen) {
+      const user = localStorage.getItem('currentUser');
+      if (user) {
+        const parsedUser: UserProfile = JSON.parse(user);
+        setCurrentUser(parsedUser);
+        form.reset({
+          name: parsedUser.name || '',
+          bgmiId: parsedUser.bgmiId || '',
+          phone: parsedUser.phone || '',
+          teamName: parsedUser.teamName || '',
+          date: undefined,
+          paymentScreenshot: undefined,
+          terms: false,
+        });
+      }
+    }
+  }, [isOpen, form]);
+
+
   const handleFormSubmit = (data: z.infer<typeof FormSchema>) => {
     onSubmit({ ...data, paymentScreenshot: data.paymentScreenshot?.[0]});
     form.reset();
@@ -96,20 +117,6 @@ export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: Book
     });
   };
   
-  React.useEffect(() => {
-    if (isOpen) {
-      form.reset({
-        name: '',
-        bgmiId: '',
-        phone: '',
-        teamName: '',
-        date: undefined,
-        paymentScreenshot: undefined,
-        terms: false,
-      });
-    }
-  }, [isOpen, form]);
-
   if (!slot) return null;
   
   const isSundaySlot = slot.id === 8 || slot.id === 9;
