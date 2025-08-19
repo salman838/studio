@@ -3,8 +3,9 @@
 import type { Booking } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
-import { Clock, Gamepad2, Hash, User } from 'lucide-react';
+import { Clock, Gamepad2, Hash, User, Users, Calendar } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
 
 
 interface MatchCardProps {
@@ -28,7 +29,21 @@ export function MatchCard({ booking, isHistory = false }: MatchCardProps) {
                     )}
                 </CardTitle>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+            <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+                 <div className="flex items-center gap-2">
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                    <div>
+                        <p className="text-muted-foreground text-xs">Team Name</p>
+                        <p className="font-medium">{booking.teamName}</p>
+                    </div>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-muted-foreground" />
+                     <div>
+                        <p className="text-muted-foreground text-xs">Date</p>
+                        <p className="font-medium">{format(new Date(booking.date), 'PPP')}</p>
+                    </div>
+                </div>
                  <div className="flex items-center gap-2">
                     <User className="h-4 w-4 text-muted-foreground" />
                     <div>

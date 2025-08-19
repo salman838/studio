@@ -25,9 +25,13 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { TimeSlot, BookingFormData } from '@/lib/types';
 import { Label } from './ui/label';
-import { Gamepad2, Phone, User, Copy, Receipt, Upload } from 'lucide-react';
+import { Gamepad2, Phone, User, Copy, Receipt, Upload, Users, CalendarIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from './ui/separator';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { Calendar } from './ui/calendar';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
@@ -37,6 +41,10 @@ const FormSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
   bgmiId: z.string().min(5, { message: 'BGMI ID must be at least 5 characters.' }),
   phone: z.string().regex(/^\d{10}$/, { message: 'Please enter a valid 10-digit phone number.' }),
+  teamName: z.string().min(2, { message: 'Team name must be at least 2 characters.' }),
+  date: z.date({
+    required_error: "A date for the match is required.",
+  }),
   paymentScreenshot: z
     .any()
     .refine((files) => files?.length == 1, "Payment screenshot is required.")
@@ -58,14 +66,15 @@ interface BookingFormDialogProps {
 export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: BookingFormDialogProps) {
   const { toast } = useToast();
   const upiId = '9665996499@ybl';
-  const fileRef = React.useRef<HTMLInputElement>(null);
-
+  
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
     defaultValues: {
       name: '',
       bgmiId: '',
       phone: '',
+      teamName: '',
+      date: undefined,
       paymentScreenshot: undefined,
       terms: false,
     },
@@ -91,6 +100,8 @@ export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: Book
   }, [isOpen, form]);
 
   if (!slot) return null;
+  
+  const isSundaySlot = slot.id === 8 || slot.id === 9;
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -120,6 +131,22 @@ export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: Book
 
             <Form {...form}>
             <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4">
+                <FormField
+                control={form.control}
+                name="teamName"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Team Name</FormLabel>
+                    <div className="relative">
+                        <Users className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <FormControl>
+                        <Input placeholder="Your Team Name" {...field} className="pl-9" />
+                        </FormControl>
+                    </div>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
                 <FormField
                 control={form.control}
                 name="name"
@@ -167,6 +194,52 @@ export function BookingFormDialog({ isOpen, onOpenChange, slot, onSubmit }: Book
                     <FormMessage />
                     </FormItem>
                 )}
+                />
+                <FormField
+                  control={form.control}
+                  name="date"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel>Match Date</FormLabel>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant={"outline"}
+                              className={cn(
+                                "w-full pl-3 text-left font-normal",
+                                !field.value && "text-muted-foreground"
+                              )}
+                            >
+                              {field.value ? (
+                                format(field.value, "PPP")
+                              ) : (
+                                <span>Pick a date</span>
+                              )}
+                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            disabled={(date) => {
+                                const today = new Date();
+                                today.setHours(0,0,0,0);
+                                if (isSundaySlot) {
+                                    return date.getDay() !== 0 || date < today;
+                                }
+                                return date < today;
+                            }}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
                  <FormField
                   control={form.control}

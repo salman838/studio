@@ -10,8 +10,9 @@ import {
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import type { ConfirmationDetails } from '@/lib/types';
-import { CheckCircle2, Phone, FileCheck } from 'lucide-react';
+import { CheckCircle2, Phone, FileCheck, Calendar } from 'lucide-react';
 import { Separator } from './ui/separator';
+import { format } from 'date-fns';
 
 interface ConfirmationDialogProps {
   isOpen: boolean;
@@ -33,7 +34,7 @@ export function ConfirmationDialog({ isOpen, onOpenChange, details }: Confirmati
             <div className="text-center">
                 <p className="text-muted-foreground">
                     Thank you, <span className="font-semibold text-foreground">{details.name}</span>! Your slot for the{' '}
-                    <span className="font-semibold text-foreground">{details.time}</span> match is confirmed.
+                    <span className="font-semibold text-foreground">{details.time}</span> match on <span className="font-semibold text-foreground">{format(details.date, "PPP")}</span> is confirmed.
                 </p>
             </div>
             

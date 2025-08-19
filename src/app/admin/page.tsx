@@ -14,6 +14,7 @@ import type { Booking } from '@/lib/types';
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { format } from 'date-fns';
 
 export default function AdminPage() {
   const [bookings, setBookings] = React.useState<Booking[]>([]);
@@ -62,9 +63,11 @@ export default function AdminPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead>Team Name</TableHead>
                     <TableHead>Name</TableHead>
                     <TableHead>BGMI ID</TableHead>
                     <TableHead>Phone</TableHead>
+                    <TableHead>Date</TableHead>
                     <TableHead>Time Slot</TableHead>
                     <TableHead>Transaction ID</TableHead>
                   </TableRow>
@@ -73,16 +76,18 @@ export default function AdminPage() {
                   {bookings.length > 0 ? (
                     bookings.map((booking, index) => (
                       <TableRow key={index}>
+                        <TableCell>{booking.teamName}</TableCell>
                         <TableCell>{booking.name}</TableCell>
                         <TableCell>{booking.bgmiId}</TableCell>
                         <TableCell>{booking.phone}</TableCell>
+                        <TableCell>{format(new Date(booking.date), 'PPP')}</TableCell>
                         <TableCell>{booking.time}</TableCell>
                         <TableCell>{booking.transactionId}</TableCell>
                       </TableRow>
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={5} className="text-center">
+                      <TableCell colSpan={7} className="text-center">
                         No bookings yet.
                       </TableCell>
                     </TableRow>

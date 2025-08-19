@@ -32,20 +32,24 @@ const allInitialSlots = [...dailyScrimsSlots, ...sundayShowdownSlots];
 
 
 // Helper to determine if a slot is in the past.
-// For demonstration, we'll consider slots before the current hour as "past".
-const isPastSlot = (time: string) => {
+const isPastMatch = (booking: Booking) => {
     const now = new Date();
-    // Handle time ranges by taking the end time
-    const timeToCompare = time.includes('-') ? time.split('-')[1].trim() : time;
+    const matchDate = new Date(booking.date);
+    
+    const timeToCompare = booking.time.includes('-') ? booking.time.split('-')[1].trim() : booking.time;
     const [hourStr, period] = timeToCompare.split(/:| /);
     let hour = parseInt(hourStr);
+    
     if (period === 'PM' && hour !== 12) {
         hour += 12;
     }
     if (period === 'AM' && hour === 12) { // Midnight case
         hour = 0;
     }
-    return hour < now.getHours();
+
+    matchDate.setHours(hour);
+
+    return matchDate < now;
 }
 
 
@@ -58,7 +62,8 @@ export default function Home() {
 
   useEffect(() => {
     // This will only run on the client, preventing hydration mismatches.
-    setIsSunday(new Date().getDay() === 0);
+    const today = new Date();
+    setIsSunday(today.getDay() === 0);
 
     const storedBookings = localStorage.getItem('bookings');
     if (storedBookings) {
@@ -66,10 +71,17 @@ export default function Home() {
       setBookings(parsedBookings);
 
       const updatedSlots = allInitialSlots.map(slot => {
-        const bookingsForSlot = parsedBookings.filter(b => b.time === slot.time).length;
+        const bookingsForSlotToday = parsedBookings.filter(b => {
+            const bookingDate = new Date(b.date);
+            return b.time === slot.time && 
+                   bookingDate.getDate() === today.getDate() &&
+                   bookingDate.getMonth() === today.getMonth() &&
+                   bookingDate.getFullYear() === today.getFullYear();
+        }).length;
+        
         return {
           ...slot,
-          available: slot.total - bookingsForSlot,
+          available: slot.total - bookingsForSlotToday,
         };
       });
       setSlots(updatedSlots);
@@ -89,6 +101,8 @@ export default function Home() {
         name: formData.name,
         bgmiId: formData.bgmiId,
         phone: formData.phone,
+        teamName: formData.teamName,
+        date: formData.date.toISOString(),
         time: selectedSlot.time,
         transactionId: formData.paymentScreenshot?.name || 'screenshot',
     };
@@ -108,14 +122,15 @@ export default function Home() {
     setConfirmationDetails({
         name: formData.name,
         time: selectedSlot.time,
+        date: formData.date,
         transactionId: formData.paymentScreenshot?.name || 'screenshot provided',
     });
 
     setSelectedSlot(null);
   };
   
-  const onGoingMatches = bookings.filter(b => !isPastSlot(b.time));
-  const pastMatches = bookings.filter(b => isPastSlot(b.time));
+  const onGoingMatches = bookings.filter(b => !isPastMatch(b));
+  const pastMatches = bookings.filter(b => isPastMatch(b));
 
 
   return (
