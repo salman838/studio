@@ -14,7 +14,7 @@ import { MatchCard } from '@/components/match-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Info, Trophy } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
-import { isSameDay, isSameWeek, startOfDay, format, parseISO, differenceInMinutes } from 'date-fns';
+import { isSameDay, isSameWeek, startOfDay, format, parseISO, differenceInMinutes, isValid } from 'date-fns';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 
@@ -440,3 +440,4 @@ export default function Home() {
   );
 }
 
+    
